@@ -7,11 +7,7 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.network.chat.ClickEvent;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.HoverEvent;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.*;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import org.commonmark.Extension;
 import org.commonmark.ext.gfm.strikethrough.Strikethrough;
@@ -315,7 +311,7 @@ public class MessageFormatter {
                 }
             }
             if (hasAnyText || result.isEmpty()) {
-                result.add(new ChatFormattedLine(spans, isBullet, isQuote));
+                result.add(new ChatFormattedLine(spans, isBullet, isQuote, contentStart > 0));
             }
         }
         if (result.isEmpty()) {

@@ -216,20 +216,27 @@ public class CustomChatRenderer {
                 if (fLine.visualRows.isEmpty() && !msg.codeBlocks.isEmpty()) {
                     continue;
                 }
-                int indent = (fLine.isBullet || fLine.isQuote) ? 10 : 0;
+                int indent = ((fLine.isBullet || fLine.isQuote) && !fLine.hasSenderPrefix) ? 10 : 0;
+                int markerX = 2;
+                if (fLine.hasSenderPrefix && !fLine.spans.isEmpty() && (fLine.isBullet || fLine.isQuote)) {
+                    markerX = Mth.ceil(font.width(fLine.spans.getFirst().content()) * fLine.spans.getFirst().scale()) + 1;
+                }
                 if (fLine.isBullet) {
-                    graphics.text(font, "•", 2, lineY, textColor, true);
+                    graphics.text(font, "•", markerX, lineY, textColor, true);
                 } else if (fLine.isQuote) {
                     int quoteH = 0;
                     for (ChatFormattedLine.VisualRow r : fLine.visualRows) quoteH += r.height;
                     if (quoteH > 0) {
-                        graphics.fill(3, lineY, 5, lineY + quoteH - 1, (textAlpha << 24) | 0x72767D);
+                        graphics.fill(markerX, lineY, markerX + 2, lineY + quoteH - 1, (textAlpha << 24) | 0x72767D);
                     }
                 }
 
                 for (ChatFormattedLine.VisualRow row : fLine.visualRows) {
                     for (ChatFormattedLine.PositionedPiece piece : row.pieces) {
-                        float pieceX = indent + piece.offsetX();
+                        float extraShift = ((fLine.isBullet || fLine.isQuote) && fLine.hasSenderPrefix && piece.offsetX() >= markerX - 2)
+                                ? (fLine.isBullet ? 7.0f : 6.0f)
+                                : 0.0f;
+                        float pieceX = indent + piece.offsetX() + extraShift;
                         float pieceY = lineY + (row.height - (font.lineHeight + cfg.lineSpacing) * piece.scale()) * 0.5f;
 
                         graphics.pose().pushMatrix();

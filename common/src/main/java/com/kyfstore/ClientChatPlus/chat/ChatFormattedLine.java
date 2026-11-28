@@ -12,31 +12,42 @@ public class ChatFormattedLine {
     public final List<ScaledSpan> spans;
     public final boolean isBullet;
     public final boolean isQuote;
+    public final boolean hasSenderPrefix;
     public final List<VisualRow> visualRows = new ArrayList<>();
 
     public ChatFormattedLine(Component content, float scale, boolean isBullet) {
-        this(content, scale, isBullet, false);
+        this(content, scale, isBullet, false, false);
     }
 
     public ChatFormattedLine(Component content, float scale, boolean isBullet, boolean isQuote) {
+        this(content, scale, isBullet, isQuote, false);
+    }
+
+    public ChatFormattedLine(Component content, float scale, boolean isBullet, boolean isQuote, boolean hasSenderPrefix) {
         this.spans = List.of(new ScaledSpan(content, scale));
         this.isBullet = isBullet;
         this.isQuote = isQuote;
+        this.hasSenderPrefix = hasSenderPrefix;
     }
 
     public ChatFormattedLine(List<ScaledSpan> spans, boolean isBullet) {
-        this(spans, isBullet, false);
+        this(spans, isBullet, false, false);
     }
 
     public ChatFormattedLine(List<ScaledSpan> spans, boolean isBullet, boolean isQuote) {
+        this(spans, isBullet, isQuote, false);
+    }
+
+    public ChatFormattedLine(List<ScaledSpan> spans, boolean isBullet, boolean isQuote, boolean hasSenderPrefix) {
         this.spans = spans;
         this.isBullet = isBullet;
         this.isQuote = isQuote;
+        this.hasSenderPrefix = hasSenderPrefix;
     }
 
     public int wrapAndMeasure(Font font, int maxChatWidth, int lineSpacing) {
         this.visualRows.clear();
-        int indent = (isBullet || isQuote) ? 10 : 0;
+        int indent = ((isBullet || isQuote) && !hasSenderPrefix) ? 10 : 0;
         int maxRowWidth = Math.max(20, maxChatWidth - indent);
 
         VisualRow currentRow = new VisualRow();
