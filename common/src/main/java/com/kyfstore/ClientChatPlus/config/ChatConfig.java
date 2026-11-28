@@ -29,12 +29,21 @@ public class ChatConfig {
     public int idleFadeSeconds = 10;
     public boolean highlightMentions = true;
     public boolean mentionSound = true;
+    public UploadHost uploadHost = UploadHost.CATBOX;
+    public boolean autoSendUploadedUrl = false;
+    public String tenorApiKey = "LIVDSRZULELA";
+    public String klipyApiKey = "";
 
     public enum VideoBackend {
         AUTO,
         VLC_ONLY,
         WATERMEDIA_ONLY,
         DISABLED
+    }
+
+    public enum UploadHost {
+        CATBOX,
+        LITTERBOX_24H
     }
 
     public static ChatConfig get() {

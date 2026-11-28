@@ -20,6 +20,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 
 public class CustomChatRenderer {
     private static Style hoveredStyle = null;
@@ -38,6 +39,59 @@ public class CustomChatRenderer {
     public static void closeLightbox() {
         lightboxImageUrl = null;
         lightboxVideoAttachment = null;
+    }
+
+    private static boolean uploadingFile = false;
+    private static boolean gifPickerOpen = false;
+    private static MediaUploadAndGifService.GifProvider gifProvider = MediaUploadAndGifService.GifProvider.TENOR;
+    private static String gifSearchQuery = "";
+    private static boolean gifLoading = false;
+    private static List<MediaUploadAndGifService.GifSearchResult> gifResults = List.of();
+
+    public static boolean isGifPickerOpen() {
+        return gifPickerOpen;
+    }
+
+    public static void closeGifPicker() {
+        gifPickerOpen = false;
+    }
+
+    private static BiConsumer<String, Boolean> chatInputHandler = null;
+
+    public static void setChatInputHandler(java.util.function.BiConsumer<String, Boolean> handler) {
+        chatInputHandler = handler;
+    }
+
+    public static void sendOrInsertToChat(String text, boolean autoSend) {
+        if (chatInputHandler != null) {
+            chatInputHandler.accept(text, autoSend);
+        }
+    }
+
+    public static void appendGifSearchChar(char c) {
+        if (gifSearchQuery.length() < 40) {
+            gifSearchQuery += c;
+            triggerGifSearch();
+        }
+    }
+
+    public static void backspaceGifSearch() {
+        if (!gifSearchQuery.isEmpty()) {
+            gifSearchQuery = gifSearchQuery.substring(0, gifSearchQuery.length() - 1);
+            triggerGifSearch();
+        }
+    }
+
+    public static void triggerGifSearch() {
+        gifLoading = true;
+        final MediaUploadAndGifService.GifProvider activeProvider = gifProvider;
+        final String activeQuery = gifSearchQuery;
+        MediaUploadAndGifService.searchGifs(activeProvider, activeQuery, results -> {
+            if (gifProvider == activeProvider && gifSearchQuery.equals(activeQuery)) {
+                gifResults = results;
+                gifLoading = false;
+            }
+        });
     }
 
     public static int getChatWidth(Minecraft mc) {
@@ -76,11 +130,18 @@ public class CustomChatRenderer {
             hoveredStyle = null;
             activeClickZones.clear();
             if (!isLightboxOpen()) {
-                renderTopToolbar(graphics, font, leftX, Math.max(2, topY - 14), mouseX, mouseY, manager);
+                renderTopToolbar(graphics, font, leftX, Math.max(2, topY - 14), Mth.ceil(chatWidth * scale), mouseX, mouseY, manager);
             }
         }
 
-        if (messages.isEmpty()) return;
+        if (messages.isEmpty()) {
+            if (focused && isLightboxOpen()) {
+                renderLightboxModal(graphics, font, mc, mouseX, mouseY, mc.getWindow().getGuiScaledWidth(), screenHeight);
+            } else if (focused && gifPickerOpen) {
+                renderGifPickerModal(graphics, font, leftX, bottomY - 2, mouseX, mouseY);
+            }
+            return;
+        }
 
         float pushOffset = manager.updateAndGetPushOffset();
 
@@ -431,6 +492,9 @@ public class CustomChatRenderer {
             renderLightboxModal(graphics, font, mc, mouseX, mouseY, mc.getWindow().getGuiScaledWidth(), screenHeight);
             return;
         }
+        if (focused && gifPickerOpen) {
+            renderGifPickerModal(graphics, font, leftX, bottomY - 2, mouseX, mouseY);
+        }
         if (focused && manager.getUnreadNewMessages() > 0 && manager.getScrollPixels() > 0) {
             renderNewMessagesPill(graphics, font, leftX, bottomY - 14, Mth.ceil(chatWidth * scale), mouseX, mouseY, manager);
         }
@@ -578,70 +642,246 @@ public class CustomChatRenderer {
         }
     }
 
-    private static void renderTopToolbar(GuiGraphicsExtractor graphics, Font font, int x, int y, int mouseX, int mouseY, ChatHistoryManager manager) {
+    private static void renderTopToolbar(GuiGraphicsExtractor graphics, Font font, int x, int y, int maxWidth, int mouseX, int mouseY, ChatHistoryManager manager) {
         int curX = x;
-        ChatHistoryManager.FilterTab tab = manager.getActiveTab();
-        curX += drawPillButton(graphics, font, curX, y, "All", mouseX, mouseY, tab == ChatHistoryManager.FilterTab.ALL ? 0xCC2B4C7E : 0xAA111111, () -> manager.setActiveTab(ChatHistoryManager.FilterTab.ALL)) + 3;
-        curX += drawPillButton(graphics, font, curX, y, "★ Bookmarks", mouseX, mouseY, tab == ChatHistoryManager.FilterTab.BOOKMARKS ? 0xAA664400 : 0xAA111111, () -> manager.setActiveTab(ChatHistoryManager.FilterTab.BOOKMARKS)) + 3;
-        curX += drawPillButton(graphics, font, curX, y, "@ Mentions", mouseX, mouseY, tab == ChatHistoryManager.FilterTab.MENTIONS ? 0xAA7A4900 : 0xAA111111, () -> manager.setActiveTab(ChatHistoryManager.FilterTab.MENTIONS)) + 4;
+        int curY = y;
+        int maxRight = x + Math.max(140, maxWidth);
 
-        curX += drawPillButton(graphics, font, curX, y, "Export", mouseX, mouseY, 0xAA111111, () -> {
+        ChatHistoryManager.FilterTab tab = manager.getActiveTab();
+        String tabLabel = switch (tab) {
+            case ALL -> "All ▾";
+            case BOOKMARKS -> "★ Bookmarks ▾";
+            case MENTIONS -> "@ Mentions ▾";
+        };
+        int tabBg = switch (tab) {
+            case ALL -> 0xCC2B4C7E;
+            case BOOKMARKS -> 0xAA664400;
+            case MENTIONS -> 0xAA7A4900;
+        };
+        curX += drawTooltipPillButton(graphics, font, curX, curY, tabLabel, "Switch Filter (All / Bookmarks / Mentions)", mouseX, mouseY, tabBg, () -> {
+            ChatHistoryManager.FilterTab next = switch (tab) {
+                case ALL -> ChatHistoryManager.FilterTab.BOOKMARKS;
+                case BOOKMARKS -> ChatHistoryManager.FilterTab.MENTIONS;
+                case MENTIONS -> ChatHistoryManager.FilterTab.ALL;
+            };
+            manager.setActiveTab(next);
+        }) + 3;
+
+        curX += drawTooltipPillButton(graphics, font, curX, curY, "📤", "Export Bookmarks", mouseX, mouseY, 0xAA111111, () -> {
             Path exported = manager.exportBookmarks();
             manager.addMessage(Component.literal("§aExported bookmarks to: " + exported.getFileName()));
-        }) + 3;
-        curX += drawPillButton(graphics, font, curX, y, "Import", mouseX, mouseY, 0xAA111111, () -> {
+        }) + 2;
+        curX += drawTooltipPillButton(graphics, font, curX, curY, "📥", "Import Bookmarks", mouseX, mouseY, 0xAA111111, () -> {
             manager.importBookmarksWithFileDialog(count -> {
                 manager.addMessage(Component.literal("§aImported " + count + " bookmark(s)."));
             });
-        }) + 4;
+        }) + 2;
+
+        String uploadLabel = uploadingFile ? "⏳" : "📎";
+        curX += drawTooltipPillButton(graphics, font, curX, curY, uploadLabel, uploadingFile ? "Uploading file..." : "Upload File", mouseX, mouseY, uploadingFile ? 0xAA2B4C7E : 0xAA111111, () -> {
+            if (uploadingFile) return;
+            MediaUploadAndGifService.pickAndUploadFile(
+                    url -> {
+                        uploadingFile = false;
+                        sendOrInsertToChat(url, ChatConfig.get().autoSendUploadedUrl);
+                    },
+                    err -> {
+                        uploadingFile = false;
+                        manager.addMessage(Component.literal("§c" + err));
+                    },
+                    () -> uploadingFile = true
+            );
+        }) + 2;
+
+        curX += drawTooltipPillButton(graphics, font, curX, curY, "GIF", "Search Tenor & Klipy GIFs", mouseX, mouseY, gifPickerOpen ? 0xCC5865F2 : 0xAA111111, () -> {
+            gifPickerOpen = !gifPickerOpen;
+            if (gifPickerOpen && gifResults.isEmpty() && !gifLoading) {
+                triggerGifSearch();
+            }
+        }) + 3;
 
         if (manager.isSearchActive()) {
             boolean isUserMode = manager.getSearchMode() == ChatHistoryManager.SearchMode.USER;
+            String modeLabel = isUserMode ? "👤 User ▾" : "🔍 Text ▾";
+            int modeW = font.width(modeLabel) + 8;
             boolean blink = (System.currentTimeMillis() / 500L) % 2L == 0L;
-            String prefixIcon = isUserMode ? "👤 " : "🔍 ";
-            String placeholder = isUserMode ? "Username (Tab)..." : "Search text...";
+            String placeholder = isUserMode ? "Username (Tab)..." : "Filter...";
             String queryText = manager.getSearchQuery() + (blink ? "_" : " ");
-            String display = prefixIcon + (manager.getSearchQuery().isEmpty() ? placeholder : queryText);
-            int searchW = Math.max(105, font.width(display) + 18);
+            String display = manager.getSearchQuery().isEmpty() ? placeholder : queryText;
+            int inputW = Math.max(72, font.width(display) + 16);
+            int totalSearchW = modeW + inputW;
+
+            if (curX + totalSearchW > maxRight && curX > x) {
+                curX = x;
+                curY = Math.max(2, y - 13);
+            }
+
             int h = 11;
-            graphics.fill(curX, y, curX + searchW, y + h, isUserMode ? 0xDD261A39 : 0xDD1A2639);
-            graphics.fill(curX, y + h - 1, curX + searchW, y + h, isUserMode ? 0xFFA371F7 : 0xFF58A6FF);
-            graphics.text(font, display, curX + 4, y + 2, manager.getSearchQuery().isEmpty() ? 0xFF8899AA : 0xFFFFFFFF, false);
-            activeClickZones.add(new ClickZone(curX, y, curX + searchW - 12, y + h, () -> {
+            int modeBg = isUserMode ? 0xDD3B245E : 0xDD1F3A5E;
+            boolean modeHover = mouseX >= curX && mouseX <= curX + modeW && mouseY >= curY && mouseY <= curY + h;
+            graphics.fill(curX, curY, curX + modeW, curY + h, modeHover ? 0xEE4B3275 : modeBg);
+            graphics.text(font, modeLabel, curX + 4, curY + 2, modeHover ? 0xFFFFFF55 : 0xFFE6EDF3, false);
+            if (modeHover) {
+                graphics.requestCursor(CursorTypes.POINTING_HAND);
+                graphics.setTooltipForNextFrame(font, Component.literal("Click to switch between Text & User search"), mouseX, mouseY);
+            }
+            activeClickZones.add(new ClickZone(curX, curY, curX + modeW, curY + h, () -> {
+                manager.setSearchMode(isUserMode ? ChatHistoryManager.SearchMode.TEXT : ChatHistoryManager.SearchMode.USER);
             }));
 
-            int closeX = curX + searchW - 11;
-            boolean closeHover = mouseX >= closeX && mouseX <= curX + searchW && mouseY >= y && mouseY <= y + h;
-            graphics.text(font, "✕", closeX + 2, y + 2, closeHover ? 0xFFFF5555 : 0xFFAAAAAA, false);
+            int boxX = curX + modeW;
+            graphics.fill(boxX, curY, boxX + inputW, curY + h, isUserMode ? 0xDD261A39 : 0xDD1A2639);
+            graphics.fill(curX, curY + h - 1, boxX + inputW, curY + h, isUserMode ? 0xFFA371F7 : 0xFF58A6FF);
+            graphics.text(font, display, boxX + 4, curY + 2, manager.getSearchQuery().isEmpty() ? 0xFF8899AA : 0xFFFFFFFF, false);
+            activeClickZones.add(new ClickZone(boxX, curY, boxX + inputW - 12, curY + h, () -> {
+            }));
+
+            int closeX = boxX + inputW - 11;
+            boolean closeHover = mouseX >= closeX && mouseX <= boxX + inputW && mouseY >= curY && mouseY <= curY + h;
+            graphics.text(font, "✕", closeX + 2, curY + 2, closeHover ? 0xFFFF5555 : 0xFFAAAAAA, false);
             if (closeHover) {
                 graphics.requestCursor(CursorTypes.POINTING_HAND);
             }
-            activeClickZones.add(new ClickZone(closeX, y, curX + searchW, y + h, () -> manager.setSearchMode(ChatHistoryManager.SearchMode.NONE)));
+            activeClickZones.add(new ClickZone(closeX, curY, boxX + inputW, curY + h, () -> manager.setSearchMode(ChatHistoryManager.SearchMode.NONE)));
 
             if (isUserMode) {
                 List<String> suggestions = manager.getUserAutocompleteSuggestions();
                 if (!suggestions.isEmpty()) {
-                    int dropY = y + h + 1;
+                    int dropY = curY + h + 1;
                     int dropH = suggestions.size() * 11 + 2;
-                    graphics.fill(curX, dropY, curX + searchW, dropY + dropH, 0xF014161D);
-                    graphics.fill(curX, dropY, curX + 1, dropY + dropH, 0xFFA371F7);
+                    graphics.fill(boxX, dropY, boxX + inputW, dropY + dropH, 0xF014161D);
+                    graphics.fill(boxX, dropY, boxX + 1, dropY + dropH, 0xFFA371F7);
                     int itemY = dropY + 1;
                     for (String user : suggestions) {
-                        boolean uHover = mouseX >= curX && mouseX <= curX + searchW && mouseY >= itemY && mouseY < itemY + 11;
+                        boolean uHover = mouseX >= boxX && mouseX <= boxX + inputW && mouseY >= itemY && mouseY < itemY + 11;
                         if (uHover) {
-                            graphics.fill(curX + 1, itemY, curX + searchW, itemY + 11, 0xDD2D333B);
+                            graphics.fill(boxX + 1, itemY, boxX + inputW, itemY + 11, 0xDD2D333B);
                             graphics.requestCursor(CursorTypes.POINTING_HAND);
                         }
-                        graphics.text(font, user, curX + 5, itemY + 2, uHover ? 0xFFFFFF55 : 0xFFE6EDF3, false);
+                        graphics.text(font, user, boxX + 5, itemY + 2, uHover ? 0xFFFFFF55 : 0xFFE6EDF3, false);
                         final String chosenUser = user;
-                        activeClickZones.add(new ClickZone(curX, itemY, curX + searchW, itemY + 11, () -> manager.setSearchQuery(chosenUser)));
+                        activeClickZones.add(new ClickZone(boxX, itemY, boxX + inputW, itemY + 11, () -> manager.setSearchQuery(chosenUser)));
                         itemY += 11;
                     }
                 }
             }
         } else {
-            curX += drawPillButton(graphics, font, curX, y, "🔍 Text", mouseX, mouseY, 0xAA111111, () -> manager.setSearchMode(ChatHistoryManager.SearchMode.TEXT)) + 3;
-            drawPillButton(graphics, font, curX, y, "👤 User", mouseX, mouseY, 0xAA111111, () -> manager.setSearchMode(ChatHistoryManager.SearchMode.USER));
+            int searchBtnW = font.width("🔍 Search") + 8;
+            if (curX + searchBtnW > maxRight && curX > x) {
+                curX = x;
+                curY = Math.max(2, y - 13);
+            }
+            drawTooltipPillButton(graphics, font, curX, curY, "🔍 Search", "Search Chat (Ctrl+F)", mouseX, mouseY, 0xAA111111, () -> manager.setSearchMode(ChatHistoryManager.SearchMode.TEXT));
+        }
+    }
+
+    private static int drawTooltipPillButton(GuiGraphicsExtractor graphics, Font font, int x, int y, String label, String tooltip, int mouseX, int mouseY, int baseColor, Runnable action) {
+        int w = font.width(label) + 8;
+        int h = 11;
+        boolean hovered = mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + h;
+        graphics.fill(x, y, x + w, y + h, hovered ? 0xDD333333 : baseColor);
+        graphics.text(font, label, x + 4, y + 2, hovered ? 0xFFFFFF55 : 0xFFDDDDDD, false);
+        if (hovered) {
+            graphics.requestCursor(CursorTypes.POINTING_HAND);
+            if (tooltip != null && !tooltip.isEmpty()) {
+                graphics.setTooltipForNextFrame(font, Component.literal(tooltip), mouseX, mouseY);
+            }
+        }
+        activeClickZones.add(new ClickZone(x, y, x + w, y + h, action));
+        return w;
+    }
+
+    private static void renderGifPickerModal(GuiGraphicsExtractor graphics, Font font, int x, int bottomY, int mouseX, int mouseY) {
+        int cols = 3;
+        int cellW = 72;
+        int cellH = 48;
+        int gap = 4;
+        int pad = 6;
+        int rows = 3;
+        int boxW = pad * 2 + cols * cellW + (cols - 1) * gap;
+        int headerH = 28;
+        int boxH = headerH + pad + rows * cellH + (rows - 1) * gap + pad;
+        int bx = x;
+        int by = Math.max(4, bottomY - boxH);
+
+        graphics.fill(bx - 1, by - 1, bx + boxW + 1, by + boxH + 1, 0xFF3A3F4B);
+        graphics.fill(bx, by, bx + boxW, by + boxH, 0xF514161D);
+
+        int curX = bx + pad;
+        int row1Y = by + 4;
+        curX += drawPillButton(graphics, font, curX, row1Y, "Tenor", mouseX, mouseY,
+                gifProvider == MediaUploadAndGifService.GifProvider.TENOR ? 0xCC2B4C7E : 0xAA1E2128,
+                () -> {
+                    gifProvider = MediaUploadAndGifService.GifProvider.TENOR;
+                    triggerGifSearch();
+                }) + 3;
+        curX += drawPillButton(graphics, font, curX, row1Y, "Klipy", mouseX, mouseY,
+                gifProvider == MediaUploadAndGifService.GifProvider.KLIPY ? 0xCC6E3FA3 : 0xAA1E2128,
+                () -> {
+                    gifProvider = MediaUploadAndGifService.GifProvider.KLIPY;
+                    triggerGifSearch();
+                }) + 4;
+
+        int closeX = bx + boxW - 14;
+        boolean closeHover = mouseX >= closeX && mouseX <= bx + boxW - 3 && mouseY >= row1Y && mouseY <= row1Y + 11;
+        graphics.text(font, "✕", closeX + 2, row1Y + 2, closeHover ? 0xFFFF5555 : 0xFFCCCCCC, false);
+        if (closeHover) graphics.requestCursor(CursorTypes.POINTING_HAND);
+        activeClickZones.add(new ClickZone(closeX, row1Y, bx + boxW - 3, row1Y + 11, CustomChatRenderer::closeGifPicker));
+
+        int searchY = by + 17;
+        int searchW = boxW - pad * 2;
+        boolean blink = (System.currentTimeMillis() / 500L) % 2L == 0L;
+        String searchDisplay = "🔍 " + (gifSearchQuery.isEmpty() ? "Type to search GIFs..." : gifSearchQuery + (blink ? "_" : " "));
+        graphics.fill(bx + pad, searchY, bx + pad + searchW, searchY + 11, 0xFF1E222B);
+        graphics.fill(bx + pad, searchY + 10, bx + pad + searchW, searchY + 11, 0xFF5865F2);
+        graphics.text(font, searchDisplay, bx + pad + 4, searchY + 2, gifSearchQuery.isEmpty() ? 0xFF8899AA : 0xFFFFFFFF, false);
+
+        int gridTop = by + headerH + 3;
+        if (gifLoading) {
+            String loadMsg = "Searching " + gifProvider.name() + "...";
+            graphics.text(font, loadMsg, bx + (boxW - font.width(loadMsg)) / 2, gridTop + 56, 0xFFAAAAAA, false);
+            return;
+        }
+        if (gifResults.isEmpty()) {
+            String emptyMsg = "No GIFs found";
+            graphics.text(font, emptyMsg, bx + (boxW - font.width(emptyMsg)) / 2, gridTop + 56, 0xFF888888, false);
+            return;
+        }
+
+        int maxItems = Math.min(gifResults.size(), cols * rows);
+        for (int i = 0; i < maxItems; i++) {
+            int col = i % cols;
+            int row = i / cols;
+            int cx = bx + pad + col * (cellW + gap);
+            int cy = gridTop + row * (cellH + gap);
+
+            MediaUploadAndGifService.GifSearchResult item = gifResults.get(i);
+            MediaCacheManager.CachedImage thumb = MediaCacheManager.get().getOrFetchImage(item.previewUrl());
+            Identifier tex = thumb.getCurrentTextureId();
+
+            boolean cellHover = mouseX >= cx && mouseX <= cx + cellW && mouseY >= cy && mouseY <= cy + cellH;
+            graphics.fill(cx - 1, cy - 1, cx + cellW + 1, cy + cellH + 1, cellHover ? 0xFF5865F2 : 0xFF262A34);
+            graphics.fill(cx, cy, cx + cellW, cy + cellH, 0xFF0D0F14);
+
+            if (thumb.ready && tex != null && thumb.width > 0 && thumb.height > 0) {
+                float ratio = Math.min((float) cellW / thumb.width, (float) cellH / thumb.height);
+                int dw = Math.max(1, Mth.floor(thumb.width * ratio));
+                int dh = Math.max(1, Mth.floor(thumb.height * ratio));
+                int dx = cx + (cellW - dw) / 2;
+                int dy = cy + (cellH - dh) / 2;
+                graphics.blit(RenderPipelines.GUI_TEXTURED, tex, dx, dy, 0.0f, 0.0f, dw, dh, dw, dh);
+            } else {
+                graphics.text(font, "GIF", cx + (cellW - font.width("GIF")) / 2, cy + (cellH - font.lineHeight) / 2, 0xFF667788, false);
+            }
+
+            if (cellHover) {
+                graphics.requestCursor(CursorTypes.POINTING_HAND);
+            }
+            final String chosenUrl = item.fullUrl();
+            activeClickZones.add(new ClickZone(cx, cy, cx + cellW, cy + cellH, () -> {
+                closeGifPicker();
+                sendOrInsertToChat(chosenUrl, ChatConfig.get().autoSendUploadedUrl);
+            }));
         }
     }
 

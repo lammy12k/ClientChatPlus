@@ -2,7 +2,17 @@
 
 All notable changes to **ClientChatPlus** will be documented in this file.
 
-## - 2026-11-25
+## [0.1.2-SNAPSHOT] - 2026-11-28
+
+### Added
+
+### Added
+* **Direct File Uploads (`📎`):** Upload local files via OS file dialog directly to **Catbox.moe** or **Litterbox** with automatic link pasting.
+* **In-Game Tenor & Klipy GIF Picker (`GIF`):** Browse or search live GIFs across **Tenor** and **Klipy** in a 3x3 grid above the chat input.
+* **Compact Responsive Chat Toolbar:** Redesigned into cycling filter pills, inline search mode switching, compact icon buttons with hover tooltips, and automatic row wrapping.
+* **New YACL Configuration Options:** File Upload Host, Auto-Send Uploaded Links, and API keys for Tenor and Klipy.
+
+## [0.1.1-SNAPSHOT] - 2026-11-25
 
 ### Added
 * **Click-to-Expand Media Lightbox:** Click any inline image, animated GIF, or video frame to open a centered fullscreen viewer with dimmed backdrop, full video playback controls, and `Esc` or click-outside dismissal.

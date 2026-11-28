@@ -12,6 +12,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -28,6 +29,26 @@ public abstract class ChatScreenMixin extends Screen {
 
     protected ChatScreenMixin(Component title) {
         super(title);
+    }
+
+    @Unique
+    private void clientchatplus$handleInsertOrSend(String text, boolean autoSend) {
+        if (this.input == null) return;
+        if (autoSend) {
+            this.handleChatInput(text, true);
+            if (this.minecraft != null) {
+                this.minecraft.setScreenAndShow(null);
+            }
+        } else {
+            String current = this.input.getValue();
+            String spacer = (!current.isEmpty() && !current.endsWith(" ")) ? " " : "";
+            this.input.insertText(spacer + text);
+        }
+    }
+
+    @Inject(method = "init", at = @At("TAIL"))
+    private void onInit(CallbackInfo ci) {
+        CustomChatRenderer.setChatInputHandler(this::clientchatplus$handleInsertOrSend);
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
@@ -51,6 +72,20 @@ public abstract class ChatScreenMixin extends Screen {
         if (CustomChatRenderer.isLightboxOpen()) {
             if (key == InputConstants.KEY_ESCAPE) {
                 CustomChatRenderer.closeLightbox();
+                cir.setReturnValue(true);
+            }
+            return;
+        }
+
+        if (CustomChatRenderer.isGifPickerOpen()) {
+            if (key == InputConstants.KEY_ESCAPE) {
+                CustomChatRenderer.closeGifPicker();
+                cir.setReturnValue(true);
+            } else if (key == InputConstants.KEY_BACKSPACE) {
+                CustomChatRenderer.backspaceGifSearch();
+                cir.setReturnValue(true);
+            } else if (key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) {
+                CustomChatRenderer.triggerGifSearch();
                 cir.setReturnValue(true);
             }
             return;
@@ -108,6 +143,13 @@ public abstract class ChatScreenMixin extends Screen {
 
     @Override
     public boolean charTyped(CharacterEvent event) {
+        if (CustomChatRenderer.isGifPickerOpen()) {
+            char c = (char) event.codepoint();
+            if (c >= 32) {
+                CustomChatRenderer.appendGifSearchChar(c);
+            }
+            return true;
+        }
         ChatHistoryManager manager = ChatHistoryManager.getInstance();
         if (manager.isSearchActive()) {
             char c = (char) event.codepoint();
@@ -121,7 +163,9 @@ public abstract class ChatScreenMixin extends Screen {
 
     @Inject(method = "removed", at = @At("HEAD"))
     private void onRemoved(CallbackInfo ci) {
+        CustomChatRenderer.setChatInputHandler(null);
         CustomChatRenderer.closeLightbox();
+        CustomChatRenderer.closeGifPicker();
         ChatHistoryManager.getInstance().resetScroll();
     }
 }

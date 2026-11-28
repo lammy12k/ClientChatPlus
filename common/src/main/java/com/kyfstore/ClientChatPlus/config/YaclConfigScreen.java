@@ -8,6 +8,7 @@ import dev.isxander.yacl3.api.YetAnotherConfigLib;
 import dev.isxander.yacl3.api.controller.EnumControllerBuilder;
 import dev.isxander.yacl3.api.controller.FloatSliderControllerBuilder;
 import dev.isxander.yacl3.api.controller.IntegerSliderControllerBuilder;
+import dev.isxander.yacl3.api.controller.StringControllerBuilder;
 import dev.isxander.yacl3.api.controller.TickBoxControllerBuilder;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -113,6 +114,30 @@ public class YaclConfigScreen {
                                 .description(OptionDescription.of(Component.literal("Play a subtle sound when a message mentions you.")))
                                 .binding(true, () -> cfg.mentionSound, val -> cfg.mentionSound = val)
                                 .controller(TickBoxControllerBuilder::create)
+                                .build())
+                        .option(Option.<ChatConfig.UploadHost>createBuilder()
+                                .name(Component.literal("File Upload Host"))
+                                .description(OptionDescription.of(Component.literal("Choose between permanent Catbox.moe or 24-hour temporary Litterbox uploads.")))
+                                .binding(ChatConfig.UploadHost.CATBOX, () -> cfg.uploadHost, val -> cfg.uploadHost = val)
+                                .controller(opt -> EnumControllerBuilder.create(opt).enumClass(ChatConfig.UploadHost.class))
+                                .build())
+                        .option(Option.<Boolean>createBuilder()
+                                .name(Component.literal("Auto-Send Uploaded Links"))
+                                .description(OptionDescription.of(Component.literal("ON: Automatically send uploaded file URLs to chat. OFF: Paste the URL into your chat input box.")))
+                                .binding(false, () -> cfg.autoSendUploadedUrl, val -> cfg.autoSendUploadedUrl = val)
+                                .controller(TickBoxControllerBuilder::create)
+                                .build())
+                        .option(Option.<String>createBuilder()
+                                .name(Component.literal("Tenor API Key"))
+                                .description(OptionDescription.of(Component.literal("API key for the in-game Tenor GIF picker.")))
+                                .binding("LIVDSRZULELA", () -> cfg.tenorApiKey, val -> cfg.tenorApiKey = val)
+                                .controller(StringControllerBuilder::create)
+                                .build())
+                        .option(Option.<String>createBuilder()
+                                .name(Component.literal("Klipy API Key"))
+                                .description(OptionDescription.of(Component.literal("Required API key to search and browse GIFs using the Klipy GIF picker.")))
+                                .binding("", () -> cfg.klipyApiKey, val -> cfg.klipyApiKey = val)
+                                .controller(StringControllerBuilder::create)
                                 .build())
                         .option(Option.<Boolean>createBuilder()
                                 .name(Component.literal("Save Chat History to File"))
