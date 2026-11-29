@@ -3,7 +3,7 @@ package com.kyfstore.ClientChatPlus.chat;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import uk.co.caprica.vlcj.factory.MediaPlayerFactory;
 import uk.co.caprica.vlcj.factory.discovery.NativeDiscovery;
 import uk.co.caprica.vlcj.player.base.MediaPlayer;
@@ -70,7 +70,7 @@ public class VlcVideoBridge {
 
     public static class VlcHandle implements VideoPlayerHandle {
         private final EmbeddedMediaPlayer mediaPlayer;
-        private final Identifier textureId;
+        private final ResourceLocation textureId;
         private DynamicTexture dynamicTexture;
         private NativeImage nativeImage;
         private int[] pixelStaging;
@@ -83,7 +83,7 @@ public class VlcVideoBridge {
         private volatile int volume = 100;
 
         public VlcHandle(MediaPlayerFactory factory, String url) {
-            this.textureId = Identifier.fromNamespaceAndPath("clientchatplus", "vlc/" + UUID.randomUUID().toString().replace("-", ""));
+            this.textureId = ResourceLocation.fromNamespaceAndPath("clientchatplus", "vlc/" + UUID.randomUUID().toString().replace("-", ""));
             this.mediaPlayer = factory.mediaPlayers().newEmbeddedMediaPlayer();
 
             CallbackVideoSurface surface = new CallbackVideoSurface(
@@ -144,7 +144,7 @@ public class VlcVideoBridge {
         }
 
         @Override
-        public Identifier updateAndGetTextureId() {
+        public ResourceLocation updateAndGetTextureId() {
             int w = videoWidth;
             int h = videoHeight;
             if (w <= 0 || h <= 0 || pixelStaging == null) return null;
@@ -154,7 +154,7 @@ public class VlcVideoBridge {
                     dynamicTexture.close();
                 }
                 nativeImage = new NativeImage(NativeImage.Format.RGBA, w, h, false);
-                dynamicTexture = new DynamicTexture(() -> "clientchatplus_" + textureId.getPath(), nativeImage);
+                dynamicTexture = new DynamicTexture(nativeImage);
                 Minecraft.getInstance().getTextureManager().register(textureId, dynamicTexture);
                 frameDirty = true;
             }
@@ -170,7 +170,7 @@ public class VlcVideoBridge {
                         int g = (argb >>> 8) & 0xFF;
                         int b = argb & 0xFF;
                         int abgr = (a << 24) | (b << 16) | (g << 8) | r;
-                        nativeImage.setPixelABGR(x, y, abgr);
+                        nativeImage.setPixelRGBA(x, y, abgr);
                     }
                 }
                 dynamicTexture.upload();

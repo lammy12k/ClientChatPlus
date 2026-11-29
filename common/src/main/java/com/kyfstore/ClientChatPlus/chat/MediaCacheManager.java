@@ -4,7 +4,7 @@ import com.kyfstore.ClientChatPlus.config.ChatConfig;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
@@ -416,8 +416,8 @@ public class MediaCacheManager {
                     int h = gifFrames.getFirst().image.getHeight();
                     Minecraft.getInstance().execute(() -> {
                         for (DecodedGifFrame f : gifFrames) {
-                            Identifier texId = Identifier.fromNamespaceAndPath("clientchatplus", "cache/" + UUID.randomUUID().toString().replace("-", ""));
-                            DynamicTexture tex = new DynamicTexture(() -> "clientchatplus_" + texId.getPath(), f.image);
+                            ResourceLocation texId = ResourceLocation.fromNamespaceAndPath("clientchatplus", "cache/" + UUID.randomUUID().toString().replace("-", ""));
+                            DynamicTexture tex = new DynamicTexture(f.image);
                             Minecraft.getInstance().getTextureManager().register(texId, tex);
                             entry.frames.add(new GifFrame(texId, tex, f.delayMs));
                         }
@@ -438,9 +438,9 @@ public class MediaCacheManager {
             }
             int w = nativeImage.getWidth();
             int h = nativeImage.getHeight();
-            Identifier texId = Identifier.fromNamespaceAndPath("clientchatplus", "cache/" + UUID.randomUUID().toString().replace("-", ""));
+            ResourceLocation texId = ResourceLocation.fromNamespaceAndPath("clientchatplus", "cache/" + UUID.randomUUID().toString().replace("-", ""));
             Minecraft.getInstance().execute(() -> {
-                DynamicTexture texture = new DynamicTexture(() -> "clientchatplus_" + texId.getPath(), nativeImage);
+                DynamicTexture texture = new DynamicTexture(nativeImage);
                 Minecraft.getInstance().getTextureManager().register(texId, texture);
                 entry.textureId = texId;
                 entry.texture = texture;
@@ -566,13 +566,13 @@ public class MediaCacheManager {
     private record DecodedGifFrame(NativeImage image, int delayMs) {
     }
 
-    public record GifFrame(Identifier textureId, DynamicTexture texture, int delayMs) {
+    public record GifFrame(ResourceLocation textureId, DynamicTexture texture, int delayMs) {
     }
 
     public static class CachedImage {
         public volatile boolean ready = false;
         public volatile boolean failed = false;
-        public volatile Identifier textureId;
+        public volatile ResourceLocation textureId;
         public volatile DynamicTexture texture;
         public volatile int width;
         public volatile int height;
@@ -582,7 +582,7 @@ public class MediaCacheManager {
         private int currentFrameIdx = 0;
         private long lastFrameSwitchMs = System.currentTimeMillis();
 
-        public Identifier getCurrentTextureId() {
+        public ResourceLocation getCurrentTextureId() {
             if (frames.size() <= 1) {
                 return textureId;
             }

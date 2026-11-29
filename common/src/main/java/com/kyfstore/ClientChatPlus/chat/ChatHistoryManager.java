@@ -226,8 +226,8 @@ public class ChatHistoryManager {
         Minecraft mc = Minecraft.getInstance();
         if (mc.getConnection() != null) {
             for (PlayerInfo info : mc.getConnection().getOnlinePlayers()) {
-                if (info.getProfile() != null && info.getProfile().name() != null) {
-                    candidates.add(info.getProfile().name());
+                if (info.getProfile() != null && info.getProfile().getName() != null) {
+                    candidates.add(info.getProfile().getName());
                 }
             }
         }

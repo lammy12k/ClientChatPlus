@@ -1,9 +1,9 @@
 package com.kyfstore.ClientChatPlus.chat;
 
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 public interface VideoPlayerHandle {
-    Identifier updateAndGetTextureId();
+    ResourceLocation updateAndGetTextureId();
 
     int getWidth();
 

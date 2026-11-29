@@ -6,9 +6,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -37,7 +34,7 @@ public abstract class ChatScreenMixin extends Screen {
         if (autoSend) {
             this.handleChatInput(text, true);
             if (this.minecraft != null) {
-                this.minecraft.setScreenAndShow(null);
+                this.minecraft.setScreen(null);
             }
         } else {
             String current = this.input.getValue();
@@ -52,8 +49,8 @@ public abstract class ChatScreenMixin extends Screen {
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
-    private void onMouseClicked(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
-        if (CustomChatRenderer.handleMouseClick(this, event.x(), event.y(), event.button())) {
+    private void onMouseClicked(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
+        if (CustomChatRenderer.handleMouseClick(this, mouseX, mouseY, button)) {
             cir.setReturnValue(true);
         }
     }
@@ -65,9 +62,8 @@ public abstract class ChatScreenMixin extends Screen {
     }
 
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
-    private void onKeyPressed(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
+    private void onKeyPressed(int key, int scanCode, int modifiers, CallbackInfoReturnable<Boolean> cir) {
         ChatHistoryManager manager = ChatHistoryManager.getInstance();
-        int key = event.key();
 
         if (CustomChatRenderer.isLightboxOpen()) {
             if (key == InputConstants.KEY_ESCAPE) {
@@ -91,7 +87,7 @@ public abstract class ChatScreenMixin extends Screen {
             return;
         }
 
-        if (key == InputConstants.KEY_F && event.hasControlDown()) {
+        if (key == InputConstants.KEY_F && Screen.hasControlDown()) {
             manager.toggleSearch();
             cir.setReturnValue(true);
             return;
@@ -118,7 +114,7 @@ public abstract class ChatScreenMixin extends Screen {
         }
 
         if ((key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) && this.input != null) {
-            if (event.hasShiftDown()) {
+            if (Screen.hasShiftDown()) {
                 this.input.setMaxLength(2048);
                 this.input.insertText(" ↵ ");
                 cir.setReturnValue(true);
@@ -134,7 +130,7 @@ public abstract class ChatScreenMixin extends Screen {
                     }
                 }
                 if (this.minecraft != null) {
-                    this.minecraft.setScreenAndShow(null);
+                    this.minecraft.setScreen(null);
                 }
                 cir.setReturnValue(true);
             }
@@ -142,23 +138,21 @@ public abstract class ChatScreenMixin extends Screen {
     }
 
     @Override
-    public boolean charTyped(CharacterEvent event) {
+    public boolean charTyped(char codePoint, int modifiers) {
         if (CustomChatRenderer.isGifPickerOpen()) {
-            char c = (char) event.codepoint();
-            if (c >= 32) {
-                CustomChatRenderer.appendGifSearchChar(c);
+            if (codePoint >= 32) {
+                CustomChatRenderer.appendGifSearchChar(codePoint);
             }
             return true;
         }
         ChatHistoryManager manager = ChatHistoryManager.getInstance();
         if (manager.isSearchActive()) {
-            char c = (char) event.codepoint();
-            if (c >= 32) {
-                manager.appendSearchChar(c);
+            if (codePoint >= 32) {
+                manager.appendSearchChar(codePoint);
             }
             return true;
         }
-        return super.charTyped(event);
+        return super.charTyped(codePoint, modifiers);
     }
 
     @Inject(method = "removed", at = @At("HEAD"))

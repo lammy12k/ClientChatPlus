@@ -15,7 +15,6 @@ import org.commonmark.ext.gfm.strikethrough.StrikethroughExtension;
 import org.commonmark.node.*;
 import org.commonmark.parser.Parser;
 
-import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -443,8 +442,8 @@ public class MessageFormatter {
                 Style linkStyle = current.withColor(0x58A6FF).withUnderlined(true);
                 try {
                     linkStyle = linkStyle
-                            .withClickEvent(new ClickEvent.OpenUrl(URI.create(url)))
-                            .withHoverEvent(new HoverEvent.ShowText(Component.literal(url)));
+                            .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, url))
+                            .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(url)));
                 } catch (Exception ignored) {
                 }
                 result.append(Component.literal("image").withStyle(linkStyle));
@@ -460,8 +459,9 @@ public class MessageFormatter {
                     Style linkStyle = current.withColor(0x58A6FF).withUnderlined(true);
                     try {
                         linkStyle = linkStyle
-                                .withClickEvent(new ClickEvent.OpenUrl(URI.create(url)))
-                                .withHoverEvent(new HoverEvent.ShowText(Component.literal(url)));
+                                .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, url))
+                                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(url)));
+
                     } catch (Exception ignored) {
                     }
                     result.append(Component.literal("image").withStyle(linkStyle));
@@ -476,8 +476,9 @@ public class MessageFormatter {
                         .withUnderlined(true);
                 try {
                     linkStyle = linkStyle
-                            .withClickEvent(new ClickEvent.OpenUrl(URI.create(url)))
-                            .withHoverEvent(new HoverEvent.ShowText(Component.literal(url)));
+                            .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, url))
+                            .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(url)));
+
                 } catch (Exception ignored) {
                 }
                 current = linkStyle;
@@ -551,8 +552,9 @@ public class MessageFormatter {
                 Style linkStyle = style.withColor(0x58A6FF).withUnderlined(true);
                 try {
                     linkStyle = linkStyle
-                            .withClickEvent(new ClickEvent.OpenUrl(URI.create(url)))
-                            .withHoverEvent(new HoverEvent.ShowText(Component.literal(url)));
+                            .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, url))
+                            .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(url)));
+
                 } catch (Exception ignored) {
                 }
                 target.append(Component.literal("image").withStyle(linkStyle));
@@ -566,8 +568,9 @@ public class MessageFormatter {
             Style linkStyle = style.withColor(0x58A6FF).withUnderlined(true);
             try {
                 linkStyle = linkStyle
-                        .withClickEvent(new ClickEvent.OpenUrl(URI.create(url)))
-                        .withHoverEvent(new HoverEvent.ShowText(Component.literal(url)));
+                        .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, url))
+                        .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(url)));
+
             } catch (Exception ignored) {
             }
             target.append(Component.literal(url).withStyle(linkStyle));

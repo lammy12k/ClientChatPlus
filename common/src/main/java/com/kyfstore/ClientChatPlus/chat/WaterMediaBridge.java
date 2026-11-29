@@ -1,13 +1,9 @@
 package com.kyfstore.ClientChatPlus.chat;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.opengl.GlTexture;
-import com.mojang.blaze3d.textures.GpuTexture;
-import com.mojang.blaze3d.textures.GpuTextureView;
-import com.mojang.blaze3d.textures.TextureFormat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManager;
 
 import java.lang.reflect.Method;
 import java.util.UUID;
@@ -54,10 +50,9 @@ public class WaterMediaBridge {
     public static class VideoHandle implements VideoPlayerHandle {
         private final String url;
         private final Object mrl;
-        private final Identifier textureId;
+        private final ResourceLocation textureId;
         private Object player;
         private boolean initFailed = false;
-        private GlTexture wrappedGlTexture;
         private int lastBoundGlId = -1;
         private boolean muted = false;
         private boolean paused = true;
@@ -66,7 +61,7 @@ public class WaterMediaBridge {
         public VideoHandle(String url, Object mrl) {
             this.url = url;
             this.mrl = mrl;
-            this.textureId = Identifier.fromNamespaceAndPath("clientchatplus", "video/" + UUID.randomUUID().toString().replace("-", ""));
+            this.textureId = ResourceLocation.fromNamespaceAndPath("clientchatplus", "video/" + UUID.randomUUID().toString().replace("-", ""));
         }
 
         private void tryBuildPlayer() {
@@ -123,7 +118,7 @@ public class WaterMediaBridge {
         }
 
         @Override
-        public Identifier updateAndGetTextureId() {
+        public ResourceLocation updateAndGetTextureId() {
             if (player == null) {
                 tryBuildPlayer();
                 if (player == null) return null;
@@ -137,24 +132,27 @@ public class WaterMediaBridge {
                 int h = getHeight();
                 if (w <= 0 || h <= 0) return null;
 
-                if (glId != lastBoundGlId || wrappedGlTexture == null) {
+                if (glId != lastBoundGlId) {
                     lastBoundGlId = glId;
-                    wrappedGlTexture = new ExternalGlTexture(glId, w, h);
-                    GpuTextureView view = RenderSystem.getDevice().createTextureView(wrappedGlTexture);
+                    final int externalId = glId;
                     AbstractTexture mcTex = new AbstractTexture() {
                         {
-                            this.texture = wrappedGlTexture;
-                            this.textureView = view;
+                            this.id = externalId;
                         }
 
                         @Override
-                        public GpuTexture getTexture() {
-                            return wrappedGlTexture;
+                        public int getId() {
+                            return externalId;
                         }
 
                         @Override
-                        public GpuTextureView getTextureView() {
-                            return view;
+                        public void releaseId() {
+                            // WaterMedia owns and deletes this OpenGL texture ID
+                            this.id = -1;
+                        }
+
+                        @Override
+                        public void load(ResourceManager resourceManager) {
                         }
                     };
                     Minecraft.getInstance().getTextureManager().register(textureId, mcTex);
@@ -277,23 +275,13 @@ public class WaterMediaBridge {
             } catch (Throwable ignored) {
             }
         }
-
         @Override
         public void release() {
+            Minecraft.getInstance().getTextureManager().release(textureId);
             if (player == null) return;
             try {
                 mediaPlayerClass.getMethod("release").invoke(player);
             } catch (Throwable t) {
-            }
-        }
-
-        private static class ExternalGlTexture extends GlTexture {
-            protected ExternalGlTexture(int glId, int width, int height) {
-                super(GpuTexture.USAGE_TEXTURE_BINDING, "clientchatplus_watermedia", TextureFormat.RGBA8, width, height, 1, 1, glId);
-            }
-
-            @Override
-            public void close() {
             }
         }
     }

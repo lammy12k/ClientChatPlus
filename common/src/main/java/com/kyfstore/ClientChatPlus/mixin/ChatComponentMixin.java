@@ -3,7 +3,6 @@ package com.kyfstore.ClientChatPlus.mixin;
 import com.kyfstore.ClientChatPlus.chat.ChatHistoryManager;
 import com.kyfstore.ClientChatPlus.chat.CustomChatRenderer;
 import net.minecraft.client.GuiMessageTag;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.network.chat.Component;
@@ -27,11 +26,11 @@ public abstract class ChatComponentMixin {
     }
 
     @Inject(
-            method = "render(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Font;IIIZZ)V",
+            method = "render",
             at = @At("HEAD"),
             cancellable = true
     )
-    private void onRender(GuiGraphics graphics, Font font, int ticks, int mouseX, int mouseY, boolean focused, boolean changeCursorOnInsertions, CallbackInfo ci) {
+    private void onRender(GuiGraphics graphics, int ticks, int mouseX, int mouseY, boolean focused, CallbackInfo ci) {
         CustomChatRenderer.render(graphics, mouseX, mouseY, focused);
         ci.cancel();
     }
