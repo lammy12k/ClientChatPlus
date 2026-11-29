@@ -2,6 +2,14 @@
 
 All notable changes to **ClientChatPlus** will be documented in this file.
 
+## [0.1.3-SNAPSHOT] - 2026-11-29
+
+### Added
+* **More Support**: **ClientChatPlus** now  supports **1.21.11, 1.21.1, and 1.20.1** as well as supports **Forge (for 1.20.1)**.
+
+### Fixed
+* **Fixed Block Quotes (`>`) and Bulletin (`-`)**: They now no longer appear before the player name and appear on the message itself.
+
 ## [0.1.2-SNAPSHOT] - 2026-11-28
 
 ### Added
