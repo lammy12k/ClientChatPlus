@@ -1,5 +1,5 @@
 plugins {
-    id("net.neoforged.moddev")
+    id("net.neoforged.moddev.legacyforge")
 }
 
 val localRuntime = configurations.create("localRuntime")
@@ -19,9 +19,8 @@ configurations {
 }
 
 dependencies {
-    implementation("dev.isxander:yet-another-config-lib:${providers.gradleProperty("yacl_version").get()}-neoforge")
+    modImplementation("dev.isxander:yet-another-config-lib:${providers.gradleProperty("yacl_version").get()}-forge")
 
-    // For runClient to launch
     val tinyfdVersion = providers.gradleProperty("tinyfd_version").get()
 
     compileOnly("org.lwjgl:lwjgl-tinyfd:$tinyfdVersion")
@@ -42,32 +41,41 @@ tasks.named<ProcessResources>("processResources") {
     from(project(":common").sourceSets.main.get().resources)
 }
 
-neoForge {
-    version = providers.gradleProperty("neoforge_version").get()
+legacyForge {
+    version = "${providers.gradleProperty("minecraft_version").get()}-${providers.gradleProperty("forge_version").get()}"
+
+    mixin {
+        config("clientchatplus.mixins.json")
+    }
 
     runs {
-        create("clientNeoforge") {
+        create("clientForge") {
             client()
-            gameDirectory.set(rootProject.file("run_neoforge"))
-            systemProperty("neoforge.enabledGameTestNamespaces", "clientchatplus")
+            gameDirectory.set(rootProject.file("run_forge"))
+            systemProperty("forge.enabledGameTestNamespaces", "clientchatplus")
         }
 
-        create("serverNeoforge") {
+        create("serverForge") {
             server()
-            gameDirectory.set(rootProject.file("run_neoforge"))
+            gameDirectory.set(rootProject.file("run_forge"))
             programArgument("--nogui")
-            systemProperty("neoforge.enabledGameTestNamespaces", "clientchatplus")
+            systemProperty("forge.enabledGameTestNamespaces", "clientchatplus")
         }
 
-        create("gameTestServerNeoforge") {
+        create("gameTestServerForge") {
             type = "gameTestServer"
-            gameDirectory.set(rootProject.file("run_neoforge"))
-            systemProperty("neoforge.enabledGameTestNamespaces", "clientchatplus")
+            gameDirectory.set(rootProject.file("run_forge"))
+            systemProperty("forge.enabledGameTestNamespaces", "clientchatplus")
         }
 
         configureEach {
             systemProperty("forge.logging.markers", "REGISTRIES")
             logLevel = org.slf4j.event.Level.DEBUG
+            additionalRuntimeClasspathConfiguration.extendsFrom(
+                configurations.getByName("shadowImplementation"),
+                configurations.getByName("shadowRuntimeOnly"),
+                localRuntime
+            )
         }
     }
 

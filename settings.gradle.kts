@@ -15,10 +15,10 @@ pluginManagement {
 
     plugins {
         id("net.fabricmc.fabric-loom-remap") version providers.gradleProperty("fabric_loom_version")
-        id("net.neoforged.moddev") version providers.gradleProperty("neoforge_moddev_version")
+        id("net.neoforged.moddev.legacyforge") version providers.gradleProperty("neoforge_moddev_version")
     }
 }
 
 rootProject.name = "ClientChatPlus"
 
-include("common", "fabric", "neoforge")
+include("common", "fabric", "forge")

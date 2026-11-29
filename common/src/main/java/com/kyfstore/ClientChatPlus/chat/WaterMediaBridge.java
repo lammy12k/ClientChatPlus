@@ -61,7 +61,7 @@ public class WaterMediaBridge {
         public VideoHandle(String url, Object mrl) {
             this.url = url;
             this.mrl = mrl;
-            this.textureId = ResourceLocation.fromNamespaceAndPath("clientchatplus", "video/" + UUID.randomUUID().toString().replace("-", ""));
+            this.textureId = new ResourceLocation("clientchatplus", "video/" + UUID.randomUUID().toString().replace("-", ""));
         }
 
         private void tryBuildPlayer() {

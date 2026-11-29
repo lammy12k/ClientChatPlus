@@ -55,13 +55,13 @@ allprojects {
     java {
         withSourcesJar()
 
-        toolchain.languageVersion.set(JavaLanguageVersion.of(21))
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
+        toolchain.languageVersion.set(JavaLanguageVersion.of(17))
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     tasks.withType<JavaCompile>().configureEach {
-        options.release = 21
+        options.release = 17
         options.encoding = "UTF-8"
     }
 
@@ -121,7 +121,7 @@ subprojects {
 
         inputs.properties(metadataProperties)
 
-        filesMatching(listOf("fabric.mod.json", "META-INF/neoforge.mods.toml")) {
+        filesMatching(listOf("fabric.mod.json", "META-INF/mods.toml")) {
             filter { line ->
                 var result = line
 
@@ -149,21 +149,21 @@ tasks {
     }
 
     named<Jar>("sourcesJar") {
-        dependsOn(":common:sourcesJar", ":fabric:sourcesJar", ":neoforge:sourcesJar")
+        dependsOn(":common:sourcesJar", ":fabric:sourcesJar", ":forge:sourcesJar")
 
         from(project(":common").sourceSets.main.get().allSource)
         from(project(":fabric").sourceSets.main.get().allSource)
-        from(project(":neoforge").sourceSets.main.get().allSource)
+        from(project(":forge").sourceSets.main.get().allSource)
 
         duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     }
 
     shadowJar {
-        dependsOn(":common:classes", ":fabric:classes", ":neoforge:classes")
+        dependsOn(":common:classes", ":fabric:classes", ":forge:classes")
 
         from(project(":common").sourceSets.main.get().output)
         from(project(":fabric").sourceSets.main.get().output)
-        from(project(":neoforge").sourceSets.main.get().output)
+        from(project(":forge").sourceSets.main.get().output)
 
         val licenseSuffix = project.name
         from("LICENSE") {

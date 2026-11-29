@@ -69,7 +69,7 @@ public class ChatFormattedLine {
 
             if (firstSplit.isEmpty()) continue;
 
-            FormattedCharSequence firstSeq = firstSplit.getFirst();
+            FormattedCharSequence firstSeq = firstSplit.get(0);
             float firstWidth = font.width(firstSeq) * span.scale;
 
             if (firstWidth > remainingWidth + 1.0f && !currentRow.pieces.isEmpty()) {

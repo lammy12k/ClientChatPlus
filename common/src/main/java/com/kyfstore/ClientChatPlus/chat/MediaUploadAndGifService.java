@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -65,7 +66,7 @@ public class MediaUploadAndGifService {
     }
 
     public static void pickAndUploadFile(Consumer<String> onSuccess, Consumer<String> onError, Runnable onStartUpload) {
-        Thread.startVirtualThread(() -> {
+        CompletableFuture.runAsync(() -> {
             PointerBuffer filters = MemoryUtil.memAllocPointer(1);
             try {
                 filters.put(MemoryUtil.memUTF8("*.*"));
@@ -112,7 +113,7 @@ public class MediaUploadAndGifService {
             } finally {
                 MemoryUtil.memFree(filters);
             }
-        });
+        }, net.minecraft.Util.ioPool());
     }
 
     private static String uploadToCatboxOrLitterbox(Path file) throws Exception {
@@ -177,7 +178,7 @@ public class MediaUploadAndGifService {
 
     public static void searchGifs(GifProvider provider, String query, Consumer<List<GifSearchResult>> onResults) {
         long gen = SEARCH_GEN.incrementAndGet();
-        Thread.startVirtualThread(() -> {
+        CompletableFuture.runAsync(() -> {
             try {
                 if (query != null && !query.isBlank()) {
                     Thread.sleep(350);
@@ -199,7 +200,7 @@ public class MediaUploadAndGifService {
             if (SEARCH_GEN.get() != gen) return;
             List<GifSearchResult> finalResults = results;
             Minecraft.getInstance().execute(() -> onResults.accept(finalResults));
-        });
+        }, net.minecraft.Util.ioPool());
     }
 
     private static List<GifSearchResult> fetchTenorGifs(String query) throws Exception {

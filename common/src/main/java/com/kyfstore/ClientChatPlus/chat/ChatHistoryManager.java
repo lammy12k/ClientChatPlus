@@ -9,6 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.Util;
 import org.lwjgl.util.tinyfd.TinyFileDialogs;
 
 import java.io.IOException;
@@ -24,6 +25,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 public class ChatHistoryManager {
@@ -102,7 +104,7 @@ public class ChatHistoryManager {
             headerMsg.hasMergedCodeBlocks = true;
             int chatWidth = CustomChatRenderer.getChatWidth(mc);
             headerMsg.recalculateLayout(mc.font, chatWidth);
-            messages.addFirst(headerMsg);
+            messages.add(0, headerMsg);
 
             if (scrollPixels > 0) {
                 scrollPixels += headerMsg.totalHeight;
@@ -126,7 +128,7 @@ public class ChatHistoryManager {
             mc.player.playSound(SoundEvents.NOTE_BLOCK_BELL.value(), 0.7f, 1.25f);
         }
 
-        messages.addFirst(msg);
+        messages.add(0, msg);
 
         if (scrollPixels > 0) {
             scrollPixels += msg.totalHeight;
@@ -265,7 +267,7 @@ public class ChatHistoryManager {
         msg.bookmarked = !msg.bookmarked;
         if (msg.bookmarked) {
             bookmarks.removeIf(b -> b.id.equals(msg.id.toString()));
-            bookmarks.addFirst(new BookmarkEntry(msg.id.toString(), msg.rawText, System.currentTimeMillis()));
+            bookmarks.add(0, new BookmarkEntry(msg.id.toString(), msg.rawText, System.currentTimeMillis()));
         } else {
             bookmarks.removeIf(b -> b.id.equals(msg.id.toString()));
         }
@@ -333,7 +335,7 @@ public class ChatHistoryManager {
     }
 
     public void importBookmarksWithFileDialog(java.util.function.Consumer<Integer> onComplete) {
-        Thread.startVirtualThread(() -> {
+        CompletableFuture.runAsync(() -> {
             Path defaultDir = getBaseDir().resolve("exports");
             try {
                 Files.createDirectories(defaultDir);
@@ -355,16 +357,18 @@ public class ChatHistoryManager {
 
                 if (selected != null && !selected.isBlank()) {
                     Path chosen = Path.of(selected);
-                    List<BookmarkEntry> imported = GSON.fromJson(Files.readString(chosen), new TypeToken<List<BookmarkEntry>>() {
-                    }.getType());
+                    List<BookmarkEntry> imported = GSON.fromJson(
+                            Files.readString(chosen),
+                            new TypeToken<List<BookmarkEntry>>() {}.getType()
+                    );
                     int added = 0;
                     if (imported != null) {
                         for (BookmarkEntry entry : imported) {
                             if (bookmarks.stream().noneMatch(b -> b.id.equals(entry.id))) {
-                                bookmarks.addFirst(entry);
+                                bookmarks.add(0, entry);
                                 RichChatMessage msg = new RichChatMessage(Component.literal(entry.rawText));
                                 msg.bookmarked = true;
-                                messages.addFirst(msg);
+                                messages.add(0, msg);
                                 added++;
                             }
                         }
@@ -378,7 +382,7 @@ public class ChatHistoryManager {
             } finally {
                 org.lwjgl.system.MemoryUtil.memFree(filterPatterns);
             }
-        });
+        }, Util.ioPool());
     }
 
     public void setMaxScrollPixels(int maxScroll) {

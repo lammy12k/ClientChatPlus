@@ -8,6 +8,7 @@ import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MessageSignature;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -25,13 +26,16 @@ public abstract class ChatComponentMixin {
         ci.cancel();
     }
 
+    @Shadow
+    public abstract boolean isChatFocused();
+
     @Inject(
             method = "render",
             at = @At("HEAD"),
             cancellable = true
     )
-    private void onRender(GuiGraphics graphics, int ticks, int mouseX, int mouseY, boolean focused, CallbackInfo ci) {
-        CustomChatRenderer.render(graphics, mouseX, mouseY, focused);
+    private void onRender(GuiGraphics graphics, int ticks, int mouseX, int mouseY, CallbackInfo ci) {
+        CustomChatRenderer.render(graphics, mouseX, mouseY, this.isChatFocused());
         ci.cancel();
     }
 

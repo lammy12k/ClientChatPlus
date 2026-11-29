@@ -216,7 +216,7 @@ public class CustomChatRenderer {
                 int indent = ((fLine.isBullet || fLine.isQuote) && !fLine.hasSenderPrefix) ? 10 : 0;
                 int markerX = 2;
                 if (fLine.hasSenderPrefix && !fLine.spans.isEmpty() && (fLine.isBullet || fLine.isQuote)) {
-                    markerX = Mth.ceil(font.width(fLine.spans.getFirst().content()) * fLine.spans.getFirst().scale()) + 1;
+                    markerX = Mth.ceil(font.width(fLine.spans.get(0).content()) * fLine.spans.get(0).scale()) + 1;
                 }
                 if (fLine.isBullet) {
                     graphics.drawString(font, "•", markerX, lineY, textColor, true);

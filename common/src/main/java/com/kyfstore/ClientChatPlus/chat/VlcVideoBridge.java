@@ -83,7 +83,7 @@ public class VlcVideoBridge {
         private volatile int volume = 100;
 
         public VlcHandle(MediaPlayerFactory factory, String url) {
-            this.textureId = ResourceLocation.fromNamespaceAndPath("clientchatplus", "vlc/" + UUID.randomUUID().toString().replace("-", ""));
+            this.textureId = new ResourceLocation("clientchatplus", "vlc/" + UUID.randomUUID().toString().replace("-", ""));
             this.mediaPlayer = factory.mediaPlayers().newEmbeddedMediaPlayer();
 
             CallbackVideoSurface surface = new CallbackVideoSurface(

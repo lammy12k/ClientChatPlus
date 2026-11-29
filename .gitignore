@@ -50,6 +50,6 @@ common/build/
 run_fabric/
 fabric/build/
 
-### NeoForge ###
-run_neoforge/
-neoforge/build/
+### Forge ###
+run_forge/
+forge/build/

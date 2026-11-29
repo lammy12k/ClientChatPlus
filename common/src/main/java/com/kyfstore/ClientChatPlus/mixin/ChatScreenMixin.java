@@ -22,7 +22,7 @@ public abstract class ChatScreenMixin extends Screen {
     protected EditBox input;
 
     @Shadow
-    public abstract void handleChatInput(String message, boolean addToHistory);
+    public abstract boolean handleChatInput(String message, boolean addToHistory);
 
     protected ChatScreenMixin(Component title) {
         super(title);
@@ -56,7 +56,7 @@ public abstract class ChatScreenMixin extends Screen {
     }
 
     @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
-    private void onMouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY, CallbackInfoReturnable<Boolean> cir) {
+    private void onMouseScrolled(double mouseX, double mouseY, double scrollY, CallbackInfoReturnable<Boolean> cir) {
         ChatHistoryManager.getInstance().scroll((int) (scrollY * 18));
         cir.setReturnValue(true);
     }
@@ -100,7 +100,7 @@ public abstract class ChatScreenMixin extends Screen {
             } else if (key == InputConstants.KEY_TAB && manager.getSearchMode() == ChatHistoryManager.SearchMode.USER) {
                 java.util.List<String> suggestions = manager.getUserAutocompleteSuggestions();
                 if (!suggestions.isEmpty()) {
-                    manager.setSearchQuery(suggestions.getFirst());
+                    manager.setSearchQuery(suggestions.get(0));
                 }
                 cir.setReturnValue(true);
             } else if (key == InputConstants.KEY_BACKSPACE) {
