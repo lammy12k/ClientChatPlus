@@ -4,7 +4,7 @@ import com.kyfstore.ClientChatPlus.config.ChatConfig;
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.ClickEvent;
@@ -110,7 +110,7 @@ public class CustomChatRenderer {
         return mins + ":" + (secs < 10 ? "0" + secs : secs);
     }
 
-    public static void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean focused) {
+    public static void render(GuiGraphics graphics, int mouseX, int mouseY, boolean focused) {
         Minecraft mc = Minecraft.getInstance();
         ChatHistoryManager manager = ChatHistoryManager.getInstance();
         List<RichChatMessage> messages = manager.getVisibleMessages();
@@ -222,7 +222,7 @@ public class CustomChatRenderer {
                     markerX = Mth.ceil(font.width(fLine.spans.getFirst().content()) * fLine.spans.getFirst().scale()) + 1;
                 }
                 if (fLine.isBullet) {
-                    graphics.text(font, "•", markerX, lineY, textColor, true);
+                    graphics.drawString(font, "•", markerX, lineY, textColor, true);
                 } else if (fLine.isQuote) {
                     int quoteH = 0;
                     for (ChatFormattedLine.VisualRow r : fLine.visualRows) quoteH += r.height;
@@ -242,7 +242,7 @@ public class CustomChatRenderer {
                         graphics.pose().pushMatrix();
                         graphics.pose().translate(pieceX, pieceY);
                         graphics.pose().scale(piece.scale(), piece.scale());
-                        graphics.text(font, piece.seq(), 0, 0, textColor, true);
+                        graphics.drawString(font, piece.seq(), 0, 0, textColor, true);
                         graphics.pose().popMatrix();
 
                         if (isMsgHovered) {
@@ -272,13 +272,13 @@ public class CustomChatRenderer {
                 graphics.fill(1, lineY + 1, boxW - 1, lineY + boxH - 1, bodyCol);
                 graphics.fill(1, lineY + 1, boxW - 1, lineY + 13, headerCol);
 
-                graphics.text(font, block.language, 5, lineY + 3, (textAlpha << 24) | 0x99AAB5, false);
+                graphics.drawString(font, block.language, 5, lineY + 3, (textAlpha << 24) | 0x99AAB5, false);
 
                 renderCopyButton(graphics, font, mc, block, boxW - 2, lineY + 2, leftX, drawY, scale, textAlpha, mouseX, mouseY, focused);
 
                 int codeY = lineY + 16;
                 for (FormattedCharSequence codeLine : block.wrappedLines) {
-                    graphics.text(font, codeLine, 5, codeY, textColor, false);
+                    graphics.drawString(font, codeLine, 5, codeY, textColor, false);
                     codeY += font.lineHeight + 2;
                 }
 
@@ -311,7 +311,7 @@ public class CustomChatRenderer {
                     }
                     lineY += drawH + 4;
                 } else if (!img.failed) {
-                    graphics.text(font, "§7[Loading image...]", 0, lineY, textColor, true);
+                    graphics.drawString(font, "§7[Loading image...]", 0, lineY, textColor, true);
                     lineY += font.lineHeight + 4;
                 }
             }
@@ -336,7 +336,7 @@ public class CustomChatRenderer {
                     graphics.fill(1, lineY + 1, cardW - 1, lineY + cardH - 1, (textAlpha << 24) | 0x16181D);
 
                     String shortName = att.fileName.length() > 28 ? att.fileName.substring(0, 25) + "..." : att.fileName;
-                    graphics.text(font, shortName, 5, lineY + 3, (textAlpha << 24) | 0x58A6FF, false);
+                    graphics.drawString(font, shortName, 5, lineY + 3, (textAlpha << 24) | 0x58A6FF, false);
 
                     int vidTop = lineY + 13;
                     graphics.fill(2, vidTop, 2 + drawW, vidTop + drawH, (textAlpha << 24) | 0x050507);
@@ -346,12 +346,12 @@ public class CustomChatRenderer {
                         String statusLabel = vp.isPaused() ? "Click ▶ to Play" : "Loading video...";
                         int labelX = 2 + Math.max(4, (drawW - font.width(statusLabel)) / 2);
                         int labelY = vidTop + Math.max(4, (drawH - font.lineHeight) / 2);
-                        graphics.text(font, statusLabel, labelX, labelY, (textAlpha << 24) | 0x8899AA, false);
+                        graphics.drawString(font, statusLabel, labelX, labelY, (textAlpha << 24) | 0x8899AA, false);
                     }
 
                     graphics.fill(2, controlsY, cardW - 2, controlsY + 15, (textAlpha << 24) | 0x1E2128);
                     String pauseIcon = vp.isPaused() ? "▶" : "⏸";
-                    graphics.text(font, pauseIcon, 5, controlsY + 4, (textAlpha << 24) | 0xFFFFFF, false);
+                    graphics.drawString(font, pauseIcon, 5, controlsY + 4, (textAlpha << 24) | 0xFFFFFF, false);
 
                     long curMs = vp.getTimeMs();
                     long durMs = vp.getDurationMs();
@@ -374,10 +374,10 @@ public class CustomChatRenderer {
                     }
                     graphics.fill(seekBarX1 + fillW - 1, controlsY + 5, seekBarX1 + fillW + 2, controlsY + 10, (textAlpha << 24) | 0xFFFFFF);
 
-                    graphics.text(font, timeLabel, timeX, controlsY + 4, (textAlpha << 24) | 0xB9BBBE, false);
+                    graphics.drawString(font, timeLabel, timeX, controlsY + 4, (textAlpha << 24) | 0xB9BBBE, false);
 
                     String muteIcon = vp.isMuted() ? "🔇" : "🔊";
-                    graphics.text(font, muteIcon, muteX, controlsY + 4, (textAlpha << 24) | 0xDCDDDE, false);
+                    graphics.drawString(font, muteIcon, muteX, controlsY + 4, (textAlpha << 24) | 0xDCDDDE, false);
 
                     graphics.fill(volBarX1, controlsY + 6, volBarX1 + volBarW, controlsY + 9, (textAlpha << 24) | 0x3A3F4B);
                     int volFillW = Mth.floor(volBarW * (vp.getVolume() / 100.0f));
@@ -437,7 +437,7 @@ public class CustomChatRenderer {
                         int linkY2 = Mth.floor(drawY + (lineY + 12) * scale);
                         activeClickZones.add(new ClickZone(linkX1, linkY1, linkX2, linkY2, () -> {
                             try {
-                                ScreenClickInvoker.invoke(mc.gui.screen(), new ClickEvent.OpenUrl(URI.create(att.url)));
+                                ScreenClickInvoker.invoke(mc.screen, new ClickEvent.OpenUrl(URI.create(att.url)));
                             } catch (Exception ignored) {
                             }
                         }));
@@ -457,18 +457,18 @@ public class CustomChatRenderer {
 
                 if (att.isVideo) {
                     graphics.fill(5, lineY + 4, 16, lineY + 15, (textAlpha << 24) | 0x5865F2);
-                    graphics.text(font, "▶", 8, lineY + 6, (textAlpha << 24) | 0xFFFFFF, false);
+                    graphics.drawString(font, "▶", 8, lineY + 6, (textAlpha << 24) | 0xFFFFFF, false);
                 } else {
                     drawFilePaperclipIcon(graphics, 6, lineY + 4, textAlpha);
                 }
-                graphics.text(font, att.fileName, 20, lineY + 2, (textAlpha << 24) | 0x58A6FF, false);
-                graphics.text(font, att.sizeLabel, 20, lineY + 11, (textAlpha << 24) | 0x99AAB5, false);
+                graphics.drawString(font, att.fileName, 20, lineY + 2, (textAlpha << 24) | 0x58A6FF, false);
+                graphics.drawString(font, att.sizeLabel, 20, lineY + 11, (textAlpha << 24) | 0x99AAB5, false);
                 if (hasPreview) {
                     renderCopyButton(graphics, font, mc, att.textPreviewBlock, cardW - 3, lineY + 4, leftX, drawY, scale, textAlpha, mouseX, mouseY, focused);
                     graphics.fill(2, lineY + 21, cardW - 2, lineY + cardH - 2, (textAlpha << 24) | 0x14161B);
                     int codeY = lineY + 24;
                     for (FormattedCharSequence codeLine : att.textPreviewBlock.wrappedLines) {
-                        graphics.text(font, codeLine, 6, codeY, textColor, false);
+                        graphics.drawString(font, codeLine, 6, codeY, textColor, false);
                         codeY += font.lineHeight + 2;
                     }
                 }
@@ -482,7 +482,7 @@ public class CustomChatRenderer {
                     }
                     activeClickZones.add(new ClickZone(screenCardX1, screenCardY1, screenCardX2, screenCardY2, () -> {
                         try {
-                            ScreenClickInvoker.invoke(mc.gui.screen(), new ClickEvent.OpenUrl(URI.create(att.url)));
+                            ScreenClickInvoker.invoke(mc.screen, new ClickEvent.OpenUrl(URI.create(att.url)));
                         } catch (Exception ignored) {
                         }
                     }));
@@ -530,7 +530,7 @@ public class CustomChatRenderer {
         }
     }
 
-    private static void renderNewMessagesPill(GuiGraphicsExtractor graphics, Font font, int leftX, int y, int scaledChatWidth, int mouseX, int mouseY, ChatHistoryManager manager) {
+    private static void renderNewMessagesPill(GuiGraphics graphics, Font font, int leftX, int y, int scaledChatWidth, int mouseX, int mouseY, ChatHistoryManager manager) {
         int count = manager.getUnreadNewMessages();
         String label = "↓ " + count + (count == 1 ? " New Message" : " New Messages");
         int w = font.width(label) + 12;
@@ -541,14 +541,14 @@ public class CustomChatRenderer {
         int bgCol = hovered ? 0xF0B8252A : 0xE68F1B1F;
         graphics.fill(x, y, x + w, y + h, borderCol);
         graphics.fill(x + 1, y + 1, x + w - 1, y + h - 1, bgCol);
-        graphics.text(font, label, x + 6, y + 3, 0xFFFFFFFF, true);
+        graphics.drawString(font, label, x + 6, y + 3, 0xFFFFFFFF, true);
         if (hovered) {
             graphics.requestCursor(CursorTypes.POINTING_HAND);
         }
         activeClickZones.add(new ClickZone(x, y, x + w, y + h, manager::jumpToBottom));
     }
 
-    private static void drawFilePaperclipIcon(GuiGraphicsExtractor graphics, int x, int y, int alpha) {
+    private static void drawFilePaperclipIcon(GuiGraphics graphics, int x, int y, int alpha) {
         int docCol = (alpha << 24) | 0xB9BBBE;
         int foldCol = (alpha << 24) | 0x72767D;
         int clipCol = (alpha << 24) | 0x58A6FF;
@@ -562,7 +562,7 @@ public class CustomChatRenderer {
         graphics.fill(x + 9, y + 5, x + 10, y + 11, (alpha << 24) | 0x1E2229);
     }
 
-    private static void renderCopyButton(GuiGraphicsExtractor graphics, Font font, Minecraft mc, ChatCodeBlock block, int rightX, int topY, int leftX, float drawY, float scale, int textAlpha, int mouseX, int mouseY, boolean focused) {
+    private static void renderCopyButton(GuiGraphics graphics, Font font, Minecraft mc, ChatCodeBlock block, int rightX, int topY, int leftX, float drawY, float scale, int textAlpha, int mouseX, int mouseY, boolean focused) {
         boolean recentlyCopied = (block == lastCopiedBlock) && (System.nanoTime() - lastCopiedAtNanos < 1_500_000_000L);
         String copyLabel = recentlyCopied ? "Copied!" : "Copy";
         int copyW = font.width(copyLabel) + 6;
@@ -576,7 +576,7 @@ public class CustomChatRenderer {
         int screenCopyY2 = Mth.floor(drawY + copyY2 * scale);
         boolean copyHovered = focused && mouseX >= screenCopyX1 && mouseX <= screenCopyX2 && mouseY >= screenCopyY1 && mouseY <= screenCopyY2;
         graphics.fill(copyX1, copyY1, copyX2, copyY2, (textAlpha << 24) | (copyHovered ? 0x3B404A : 0x262930));
-        graphics.text(font, copyLabel, copyX1 + 3, copyY1 + 1, (textAlpha << 24) | (recentlyCopied ? 0x57F287 : 0xDCDDDE), false);
+        graphics.drawString(font, copyLabel, copyX1 + 3, copyY1 + 1, (textAlpha << 24) | (recentlyCopied ? 0x57F287 : 0xDCDDDE), false);
         if (copyHovered) {
             graphics.requestCursor(CursorTypes.POINTING_HAND);
         }
@@ -589,7 +589,7 @@ public class CustomChatRenderer {
         }
     }
 
-    private static void renderHoverPreviewPopup(GuiGraphicsExtractor graphics, Font font, String url, MediaCacheManager.CachedImage img, int mouseX, int mouseY, int screenW, int screenH) {
+    private static void renderHoverPreviewPopup(GuiGraphics graphics, Font font, String url, MediaCacheManager.CachedImage img, int mouseX, int mouseY, int screenW, int screenH) {
         int boxW = 180;
         int drawW = 0;
         int drawH = 0;
@@ -627,17 +627,17 @@ public class CustomChatRenderer {
 
         int curY = py + 4;
         String shortUrl = url.length() > 34 ? url.substring(0, 31) + "..." : url;
-        graphics.text(font, shortUrl, px + 4, curY, 0xFF58A6FF, false);
+        graphics.drawString(font, shortUrl, px + 4, curY, 0xFF58A6FF, false);
         curY += 11;
 
         if (hasTitle) {
             String title = img.siteTitle.length() > 34 ? img.siteTitle.substring(0, 31) + "..." : img.siteTitle;
-            graphics.text(font, title, px + 4, curY, 0xFFFFFFFF, true);
+            graphics.drawString(font, title, px + 4, curY, 0xFFFFFFFF, true);
             curY += 11;
         }
 
         for (FormattedCharSequence line : descLines) {
-            graphics.text(font, line, px + 4, curY, 0xFFB9BBBE, false);
+            graphics.drawString(font, line, px + 4, curY, 0xFFB9BBBE, false);
             curY += font.lineHeight + 1;
         }
 
@@ -645,11 +645,11 @@ public class CustomChatRenderer {
             if (!descLines.isEmpty()) curY += 2;
             graphics.blit(RenderPipelines.GUI_TEXTURED, currentTex, px + 4, curY, 0.0f, 0.0f, drawW, drawH, drawW, drawH);
         } else if (!hasTitle && !hasDesc) {
-            graphics.text(font, img.failed ? "No preview metadata" : "Loading preview...", px + 4, curY, 0xFFAAAAAA, false);
+            graphics.drawString(font, img.failed ? "No preview metadata" : "Loading preview...", px + 4, curY, 0xFFAAAAAA, false);
         }
     }
 
-    private static void renderTopToolbar(GuiGraphicsExtractor graphics, Font font, int x, int y, int maxWidth, int mouseX, int mouseY, ChatHistoryManager manager) {
+    private static void renderTopToolbar(GuiGraphics graphics, Font font, int x, int y, int maxWidth, int mouseX, int mouseY, ChatHistoryManager manager) {
         int curX = x;
         int curY = y;
         int maxRight = x + Math.max(140, maxWidth);
@@ -727,7 +727,7 @@ public class CustomChatRenderer {
             int modeBg = isUserMode ? 0xDD3B245E : 0xDD1F3A5E;
             boolean modeHover = mouseX >= curX && mouseX <= curX + modeW && mouseY >= curY && mouseY <= curY + h;
             graphics.fill(curX, curY, curX + modeW, curY + h, modeHover ? 0xEE4B3275 : modeBg);
-            graphics.text(font, modeLabel, curX + 4, curY + 2, modeHover ? 0xFFFFFF55 : 0xFFE6EDF3, false);
+            graphics.drawString(font, modeLabel, curX + 4, curY + 2, modeHover ? 0xFFFFFF55 : 0xFFE6EDF3, false);
             if (modeHover) {
                 graphics.requestCursor(CursorTypes.POINTING_HAND);
                 graphics.setTooltipForNextFrame(font, Component.literal("Click to switch between Text & User search"), mouseX, mouseY);
@@ -739,13 +739,13 @@ public class CustomChatRenderer {
             int boxX = curX + modeW;
             graphics.fill(boxX, curY, boxX + inputW, curY + h, isUserMode ? 0xDD261A39 : 0xDD1A2639);
             graphics.fill(curX, curY + h - 1, boxX + inputW, curY + h, isUserMode ? 0xFFA371F7 : 0xFF58A6FF);
-            graphics.text(font, display, boxX + 4, curY + 2, manager.getSearchQuery().isEmpty() ? 0xFF8899AA : 0xFFFFFFFF, false);
+            graphics.drawString(font, display, boxX + 4, curY + 2, manager.getSearchQuery().isEmpty() ? 0xFF8899AA : 0xFFFFFFFF, false);
             activeClickZones.add(new ClickZone(boxX, curY, boxX + inputW - 12, curY + h, () -> {
             }));
 
             int closeX = boxX + inputW - 11;
             boolean closeHover = mouseX >= closeX && mouseX <= boxX + inputW && mouseY >= curY && mouseY <= curY + h;
-            graphics.text(font, "✕", closeX + 2, curY + 2, closeHover ? 0xFFFF5555 : 0xFFAAAAAA, false);
+            graphics.drawString(font, "✕", closeX + 2, curY + 2, closeHover ? 0xFFFF5555 : 0xFFAAAAAA, false);
             if (closeHover) {
                 graphics.requestCursor(CursorTypes.POINTING_HAND);
             }
@@ -765,7 +765,7 @@ public class CustomChatRenderer {
                             graphics.fill(boxX + 1, itemY, boxX + inputW, itemY + 11, 0xDD2D333B);
                             graphics.requestCursor(CursorTypes.POINTING_HAND);
                         }
-                        graphics.text(font, user, boxX + 5, itemY + 2, uHover ? 0xFFFFFF55 : 0xFFE6EDF3, false);
+                        graphics.drawString(font, user, boxX + 5, itemY + 2, uHover ? 0xFFFFFF55 : 0xFFE6EDF3, false);
                         final String chosenUser = user;
                         activeClickZones.add(new ClickZone(boxX, itemY, boxX + inputW, itemY + 11, () -> manager.setSearchQuery(chosenUser)));
                         itemY += 11;
@@ -782,12 +782,12 @@ public class CustomChatRenderer {
         }
     }
 
-    private static int drawTooltipPillButton(GuiGraphicsExtractor graphics, Font font, int x, int y, String label, String tooltip, int mouseX, int mouseY, int baseColor, Runnable action) {
+    private static int drawTooltipPillButton(GuiGraphics graphics, Font font, int x, int y, String label, String tooltip, int mouseX, int mouseY, int baseColor, Runnable action) {
         int w = font.width(label) + 8;
         int h = 11;
         boolean hovered = mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + h;
         graphics.fill(x, y, x + w, y + h, hovered ? 0xDD333333 : baseColor);
-        graphics.text(font, label, x + 4, y + 2, hovered ? 0xFFFFFF55 : 0xFFDDDDDD, false);
+        graphics.drawString(font, label, x + 4, y + 2, hovered ? 0xFFFFFF55 : 0xFFDDDDDD, false);
         if (hovered) {
             graphics.requestCursor(CursorTypes.POINTING_HAND);
             if (tooltip != null && !tooltip.isEmpty()) {
@@ -798,7 +798,7 @@ public class CustomChatRenderer {
         return w;
     }
 
-    private static void renderGifPickerModal(GuiGraphicsExtractor graphics, Font font, int x, int bottomY, int mouseX, int mouseY) {
+    private static void renderGifPickerModal(GuiGraphics graphics, Font font, int x, int bottomY, int mouseX, int mouseY) {
         int cols = 3;
         int cellW = 72;
         int cellH = 48;
@@ -831,7 +831,7 @@ public class CustomChatRenderer {
 
         int closeX = bx + boxW - 14;
         boolean closeHover = mouseX >= closeX && mouseX <= bx + boxW - 3 && mouseY >= row1Y && mouseY <= row1Y + 11;
-        graphics.text(font, "✕", closeX + 2, row1Y + 2, closeHover ? 0xFFFF5555 : 0xFFCCCCCC, false);
+        graphics.drawString(font, "✕", closeX + 2, row1Y + 2, closeHover ? 0xFFFF5555 : 0xFFCCCCCC, false);
         if (closeHover) graphics.requestCursor(CursorTypes.POINTING_HAND);
         activeClickZones.add(new ClickZone(closeX, row1Y, bx + boxW - 3, row1Y + 11, CustomChatRenderer::closeGifPicker));
 
@@ -841,17 +841,17 @@ public class CustomChatRenderer {
         String searchDisplay = "🔍 " + (gifSearchQuery.isEmpty() ? "Type to search GIFs..." : gifSearchQuery + (blink ? "_" : " "));
         graphics.fill(bx + pad, searchY, bx + pad + searchW, searchY + 11, 0xFF1E222B);
         graphics.fill(bx + pad, searchY + 10, bx + pad + searchW, searchY + 11, 0xFF5865F2);
-        graphics.text(font, searchDisplay, bx + pad + 4, searchY + 2, gifSearchQuery.isEmpty() ? 0xFF8899AA : 0xFFFFFFFF, false);
+        graphics.drawString(font, searchDisplay, bx + pad + 4, searchY + 2, gifSearchQuery.isEmpty() ? 0xFF8899AA : 0xFFFFFFFF, false);
 
         int gridTop = by + headerH + 3;
         if (gifLoading) {
             String loadMsg = "Searching " + gifProvider.name() + "...";
-            graphics.text(font, loadMsg, bx + (boxW - font.width(loadMsg)) / 2, gridTop + 56, 0xFFAAAAAA, false);
+            graphics.drawString(font, loadMsg, bx + (boxW - font.width(loadMsg)) / 2, gridTop + 56, 0xFFAAAAAA, false);
             return;
         }
         if (gifResults.isEmpty()) {
             String emptyMsg = "No GIFs found";
-            graphics.text(font, emptyMsg, bx + (boxW - font.width(emptyMsg)) / 2, gridTop + 56, 0xFF888888, false);
+            graphics.drawString(font, emptyMsg, bx + (boxW - font.width(emptyMsg)) / 2, gridTop + 56, 0xFF888888, false);
             return;
         }
 
@@ -878,7 +878,7 @@ public class CustomChatRenderer {
                 int dy = cy + (cellH - dh) / 2;
                 graphics.blit(RenderPipelines.GUI_TEXTURED, tex, dx, dy, 0.0f, 0.0f, dw, dh, dw, dh);
             } else {
-                graphics.text(font, "GIF", cx + (cellW - font.width("GIF")) / 2, cy + (cellH - font.lineHeight) / 2, 0xFF667788, false);
+                graphics.drawString(font, "GIF", cx + (cellW - font.width("GIF")) / 2, cy + (cellH - font.lineHeight) / 2, 0xFF667788, false);
             }
 
             if (cellHover) {
@@ -892,7 +892,7 @@ public class CustomChatRenderer {
         }
     }
 
-    private static void renderLightboxModal(GuiGraphicsExtractor graphics, Font font, Minecraft mc, int mouseX, int mouseY, int screenW, int screenH) {
+    private static void renderLightboxModal(GuiGraphics graphics, Font font, Minecraft mc, int mouseX, int mouseY, int screenW, int screenH) {
         graphics.fill(0, 0, screenW, screenH, 0xCC0A0B0E);
 
         int maxModalW = Mth.floor(screenW * 0.82f);
@@ -916,11 +916,11 @@ public class CustomChatRenderer {
 
             String label = MediaCacheManager.extractFileName(lightboxImageUrl);
             if (label.length() > 36) label = label.substring(0, 33) + "...";
-            graphics.text(font, label, bx + 6, by + 5, 0xFF58A6FF, false);
+            graphics.drawString(font, label, bx + 6, by + 5, 0xFF58A6FF, false);
 
             int closeX = bx + boxW - 14;
             boolean closeHover = mouseX >= closeX && mouseX <= bx + boxW - 2 && mouseY >= by + 2 && mouseY <= by + 15;
-            graphics.text(font, "✕", closeX + 2, by + 5, closeHover ? 0xFFFF5555 : 0xFFCCCCCC, false);
+            graphics.drawString(font, "✕", closeX + 2, by + 5, closeHover ? 0xFFFF5555 : 0xFFCCCCCC, false);
             if (closeHover) graphics.requestCursor(CursorTypes.POINTING_HAND);
 
             if (img.ready && tex != null) {
@@ -934,7 +934,7 @@ public class CustomChatRenderer {
             activeClickZones.add(new ClickZone(closeX, by + 2, bx + boxW - 2, by + 15, CustomChatRenderer::closeLightbox));
             activeClickZones.add(new ClickZone(bx + 4, by + 3, bx + 4 + font.width(label), by + 15, () -> {
                 try {
-                    ScreenClickInvoker.invoke(mc.gui.screen(), new ClickEvent.OpenUrl(URI.create(openUrl)));
+                    ScreenClickInvoker.invoke(mc.screen, new ClickEvent.OpenUrl(URI.create(openUrl)));
                 } catch (Exception ignored) {
                 }
             }));
@@ -961,11 +961,11 @@ public class CustomChatRenderer {
 
             String title = lightboxVideoAttachment.fileName;
             if (title.length() > 40) title = title.substring(0, 37) + "...";
-            graphics.text(font, title, bx + 6, by + 5, 0xFF58A6FF, false);
+            graphics.drawString(font, title, bx + 6, by + 5, 0xFF58A6FF, false);
 
             int closeX = bx + boxW - 14;
             boolean closeHover = mouseX >= closeX && mouseX <= bx + boxW - 2 && mouseY >= by + 2 && mouseY <= by + 15;
-            graphics.text(font, "✕", closeX + 2, by + 5, closeHover ? 0xFFFF5555 : 0xFFCCCCCC, false);
+            graphics.drawString(font, "✕", closeX + 2, by + 5, closeHover ? 0xFFFF5555 : 0xFFCCCCCC, false);
             if (closeHover) graphics.requestCursor(CursorTypes.POINTING_HAND);
 
             graphics.fill(bx + 4, by + 17, bx + 4 + drawW, by + 17 + drawH, 0xFF050507);
@@ -974,7 +974,7 @@ public class CustomChatRenderer {
             }
 
             graphics.fill(bx + 4, controlsY, bx + boxW - 4, controlsY + 16, 0xFF1E2128);
-            graphics.text(font, vp.isPaused() ? "▶" : "⏸", bx + 8, controlsY + 4, 0xFFFFFFFF, false);
+            graphics.drawString(font, vp.isPaused() ? "▶" : "⏸", bx + 8, controlsY + 4, 0xFFFFFFFF, false);
 
             long curMs = vp.getTimeMs();
             long durMs = vp.getDurationMs();
@@ -995,8 +995,8 @@ public class CustomChatRenderer {
                 graphics.fill(seekBarX1, controlsY + 6, seekBarX1 + fillW, controlsY + 10, 0xFF5865F2);
             }
             graphics.fill(seekBarX1 + fillW - 1, controlsY + 5, seekBarX1 + fillW + 2, controlsY + 11, 0xFFFFFFFF);
-            graphics.text(font, timeLabel, timeX, controlsY + 4, 0xFFB9BBBE, false);
-            graphics.text(font, vp.isMuted() ? "🔇" : "🔊", muteX, controlsY + 4, 0xFFDCDDDE, false);
+            graphics.drawString(font, timeLabel, timeX, controlsY + 4, 0xFFB9BBBE, false);
+            graphics.drawString(font, vp.isMuted() ? "🔇" : "🔊", muteX, controlsY + 4, 0xFFDCDDDE, false);
             graphics.fill(volBarX1, controlsY + 6, volBarX1 + volBarW, controlsY + 10, 0xFF3A3F4B);
             int volFillW = Mth.floor(volBarW * (vp.getVolume() / 100.0f));
             if (volFillW > 0) {
@@ -1026,12 +1026,12 @@ public class CustomChatRenderer {
         }
     }
 
-    private static int drawPillButton(GuiGraphicsExtractor graphics, Font font, int x, int y, String label, int mouseX, int mouseY, int baseColor, Runnable action) {
+    private static int drawPillButton(GuiGraphics graphics, Font font, int x, int y, String label, int mouseX, int mouseY, int baseColor, Runnable action) {
         int w = font.width(label) + 8;
         int h = 11;
         boolean hovered = mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + h;
         graphics.fill(x, y, x + w, y + h, hovered ? 0xDD333333 : baseColor);
-        graphics.text(font, label, x + 4, y + 2, hovered ? 0xFFFFFF55 : 0xFFDDDDDD, false);
+        graphics.drawString(font, label, x + 4, y + 2, hovered ? 0xFFFFFF55 : 0xFFDDDDDD, false);
         if (hovered) {
             graphics.requestCursor(CursorTypes.POINTING_HAND);
         }
@@ -1039,7 +1039,7 @@ public class CustomChatRenderer {
         return w;
     }
 
-    private static void renderMessageButtons(GuiGraphicsExtractor graphics, Font font, Minecraft mc, int rightEdge, int topY, int mouseX, int mouseY, RichChatMessage msg, ChatHistoryManager manager) {
+    private static void renderMessageButtons(GuiGraphics graphics, Font font, Minecraft mc, int rightEdge, int topY, int mouseX, int mouseY, RichChatMessage msg, ChatHistoryManager manager) {
         int x = rightEdge;
         x -= drawMiniIcon(graphics, font, x, topY, "✕", 0xFFFF5555, "Delete Message", mouseX, mouseY, () -> manager.deleteMessage(msg.id)) + 2;
         x -= drawMiniIcon(graphics, font, x, topY, "💾", 0xFF55FFFF, "Save to File", mouseX, mouseY, () -> {
@@ -1055,13 +1055,13 @@ public class CustomChatRenderer {
         drawMiniIcon(graphics, font, x, topY, "★", msg.bookmarked ? 0xFFFFAA00 : 0xFFAAAAAA, msg.bookmarked ? "Unbookmark" : "Bookmark", mouseX, mouseY, () -> manager.toggleBookmark(msg));
     }
 
-    private static int drawMiniIcon(GuiGraphicsExtractor graphics, Font font, int rightX, int y, String icon, int color, String tooltip, int mouseX, int mouseY, Runnable action) {
+    private static int drawMiniIcon(GuiGraphics graphics, Font font, int rightX, int y, String icon, int color, String tooltip, int mouseX, int mouseY, Runnable action) {
         int w = font.width(icon) + 4;
         int h = 10;
         int leftX = rightX - w;
         boolean hovered = mouseX >= leftX && mouseX <= rightX && mouseY >= y && mouseY <= y + h;
         graphics.fill(leftX, y, rightX, y + h, hovered ? 0xEE444444 : 0xCC181818);
-        graphics.text(font, icon, leftX + 2, y + 1, color, false);
+        graphics.drawString(font, icon, leftX + 2, y + 1, color, false);
         if (hovered) {
             graphics.requestCursor(CursorTypes.POINTING_HAND);
             graphics.setTooltipForNextFrame(font, Component.literal(tooltip), mouseX, mouseY);
@@ -1087,7 +1087,7 @@ public class CustomChatRenderer {
     }
 
     public static boolean handleMouseClick(Screen screen, double mouseX, double mouseY, int button) {
-        if (button != 1) return false;
+        if (button != 0) return false;
         for (int i = activeClickZones.size() - 1; i >= 0; i--) {
             ClickZone zone = activeClickZones.get(i);
             if (mouseX >= zone.x1 && mouseX <= zone.x2 && mouseY >= zone.y1 && mouseY <= zone.y2) {

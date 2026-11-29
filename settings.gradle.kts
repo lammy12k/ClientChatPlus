@@ -14,7 +14,7 @@ pluginManagement {
     }
 
     plugins {
-        id("net.fabricmc.fabric-loom") version providers.gradleProperty("fabric_loom_version")
+        id("net.fabricmc.fabric-loom-remap") version providers.gradleProperty("fabric_loom_version")
         id("net.neoforged.moddev") version providers.gradleProperty("neoforge_moddev_version")
     }
 }

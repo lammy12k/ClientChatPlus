@@ -1,5 +1,5 @@
 plugins {
-    id("net.fabricmc.fabric-loom")
+    id("net.fabricmc.fabric-loom-remap")
 }
 
 repositories {
@@ -12,11 +12,13 @@ repositories {
 dependencies {
     minecraft("com.mojang:minecraft:${providers.gradleProperty("minecraft_version").get()}")
 
-    implementation("net.fabricmc:fabric-loader:${providers.gradleProperty("fabric_loader_version").get()}")
-    implementation("net.fabricmc.fabric-api:fabric-api:${providers.gradleProperty("fabric_api_version").get()}")
+    mappings(loom.officialMojangMappings())
 
-    implementation("dev.isxander:yet-another-config-lib:${providers.gradleProperty("yacl_version").get()}-fabric")
-    implementation("com.terraformersmc:modmenu:${providers.gradleProperty("modmenu_version").get()}")
+    modImplementation("net.fabricmc:fabric-loader:${providers.gradleProperty("fabric_loader_version").get()}")
+    modImplementation("net.fabricmc.fabric-api:fabric-api:${providers.gradleProperty("fabric_api_version").get()}")
+
+    modImplementation("dev.isxander:yet-another-config-lib:${providers.gradleProperty("yacl_version").get()}-fabric")
+    modImplementation("com.terraformersmc:modmenu:${providers.gradleProperty("modmenu_version").get()}")
 
     // For runClient to launch
     val tinyfdVersion = providers.gradleProperty("tinyfd_version").get()

@@ -29,7 +29,7 @@
   "depends": {
     "fabricloader": ">=${gp.fabric_loader_version}",
     "minecraft": "~${gp.minecraft_version}",
-    "java": ">=25",
+    "java": ">=21",
     "fabric-api": "*",
     "yet_another_config_lib_v3": ">=${gp.yacl_version}"
   },

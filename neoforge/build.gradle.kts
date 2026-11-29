@@ -18,7 +18,6 @@ configurations {
     }
 }
 
-
 dependencies {
     implementation("dev.isxander:yet-another-config-lib:${providers.gradleProperty("yacl_version").get()}-neoforge")
 

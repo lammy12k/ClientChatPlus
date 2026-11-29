@@ -1,10 +1,10 @@
 package com.kyfstore.ClientChatPlus.chat;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.GpuFormat;
-import com.mojang.renderpearl.api.textures.GpuTexture;
-import com.mojang.renderpearl.api.textures.GpuTextureView;
-import com.mojang.renderpearl.backend.opengl.GlTexture;
+import com.mojang.blaze3d.opengl.GlTexture;
+import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.blaze3d.textures.TextureFormat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.resources.Identifier;
@@ -289,7 +289,7 @@ public class WaterMediaBridge {
 
         private static class ExternalGlTexture extends GlTexture {
             protected ExternalGlTexture(int glId, int width, int height) {
-                super(GpuTexture.USAGE_TEXTURE_BINDING, "clientchatplus_watermedia", GpuFormat.RGBA8_UNORM, width, height, 1, 1, glId, null);
+                super(GpuTexture.USAGE_TEXTURE_BINDING, "clientchatplus_watermedia", TextureFormat.RGBA8, width, height, 1, 1, glId);
             }
 
             @Override
