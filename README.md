@@ -1,6 +1,6 @@
 # ClientChatPlus
 
-**ClientChatPlus** is a lightweight, client-side chat overhaul for **Minecraft 26.3** providing Discord-style formatting, rich media embeds, smooth animations, and chat history tools in a universal JAR for **Fabric** and **NeoForge**.
+**ClientChatPlus** is a lightweight, client-side chat overhaul for **Minecraft 26.3, Minecraft 1.21.11, Minecraft 1.21.1, and Minecraft 1.20.1** providing Discord-style formatting, rich media embeds, smooth animations, and chat history tools in a universal JAR for **Fabric** and **NeoForge (and Forge if 1.20.1)**.
 
 ---
 
