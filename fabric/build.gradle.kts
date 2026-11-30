@@ -1,5 +1,9 @@
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+import net.fabricmc.loom.task.RemapJarTask
+
 plugins {
     id("net.fabricmc.fabric-loom-remap")
+    id("com.gradleup.shadow")
 }
 
 repositories {
@@ -7,6 +11,15 @@ repositories {
         name = "Terraformers"
         url = uri("https://maven.terraformersmc.com/")
     }
+}
+
+val shadowBundle = configurations.create("shadowBundle") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+    extendsFrom(
+        configurations.getByName("shadowImplementation"),
+        configurations.getByName("shadowRuntimeOnly")
+    )
 }
 
 dependencies {
@@ -47,4 +60,27 @@ loom {
             runDirectory.set(rootProject.file("run_fabric"))
         }
     }
+}
+
+tasks.named<ShadowJar>("shadowJar") {
+    from(sourceSets.main.get().output)
+    configurations = listOf(shadowBundle)
+    archiveClassifier.set("dev-shadow")
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    isZip64 = true
+
+    mergeServiceFiles()
+    exclude("META-INF/services/uk.co.caprica.*")
+    exclude("META-INF/versions/**")
+
+    relocate("org.commonmark", "com.kyfstore.ClientChatPlus.libs.commonmark")
+    relocate("net.kyori", "com.kyfstore.ClientChatPlus.libs.kyori")
+    relocate("uk.co.caprica.vlcj", "com.kyfstore.ClientChatPlus.libs.vlcj")
+}
+
+tasks.named<RemapJarTask>("remapJar") {
+    dependsOn("shadowJar")
+    inputFile.set(tasks.named<ShadowJar>("shadowJar").flatMap { it.archiveFile })
+    archiveBaseName.set("ClientChatPlus-fabric")
+    archiveClassifier.set(providers.gradleProperty("minecraft_version").get())
 }
