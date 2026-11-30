@@ -159,10 +159,9 @@ tasks {
     }
 
     shadowJar {
-        dependsOn(":common:classes", ":fabric:classes", ":neoforge:classes")
+        dependsOn(":common:classes", ":neoforge:classes")
 
         from(project(":common").sourceSets.main.get().output)
-        from(project(":fabric").sourceSets.main.get().output)
         from(project(":neoforge").sourceSets.main.get().output)
 
         val licenseSuffix = project.name
@@ -171,7 +170,8 @@ tasks {
         }
 
         configurations = listOf(shadowBundle)
-        archiveClassifier.set("")
+        archiveBaseName.set("ClientChatPlus-neoforge")
+        archiveClassifier.set(providers.gradleProperty("minecraft_version").get())
         duplicatesStrategy = DuplicatesStrategy.EXCLUDE
         isZip64 = true
 
@@ -185,6 +185,6 @@ tasks {
     }
 
     build {
-        dependsOn("shadowJar")
+        dependsOn("shadowJar", ":fabric:remapJar")
     }
 }
