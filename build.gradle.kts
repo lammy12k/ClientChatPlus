@@ -185,6 +185,6 @@ tasks {
     }
 
     build {
-        dependsOn("shadowJar")
+        dependsOn(":fabric:remapJar", ":forge:shadowJar")
     }
 }

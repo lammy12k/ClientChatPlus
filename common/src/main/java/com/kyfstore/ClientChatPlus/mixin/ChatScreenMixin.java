@@ -2,44 +2,48 @@ package com.kyfstore.ClientChatPlus.mixin;
 
 import com.kyfstore.ClientChatPlus.chat.ChatHistoryManager;
 import com.kyfstore.ClientChatPlus.chat.CustomChatRenderer;
-import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(value = ChatScreen.class, remap = false)
+@Mixin(ChatScreen.class)
 public abstract class ChatScreenMixin extends Screen {
-
-    @Shadow
-    protected EditBox input;
-
-    @Shadow
-    public abstract boolean handleChatInput(String message, boolean addToHistory);
 
     protected ChatScreenMixin(Component title) {
         super(title);
     }
 
     @Unique
+    private EditBox clientchatplus$getInput() {
+        for (var child : this.children()) {
+            if (child instanceof EditBox editBox) {
+                return editBox;
+            }
+        }
+        return null;
+    }
+
+    @Unique
     private void clientchatplus$handleInsertOrSend(String text, boolean autoSend) {
-        if (this.input == null) return;
+        EditBox input = this.clientchatplus$getInput();
+        if (input == null) return;
         if (autoSend) {
-            this.handleChatInput(text, true);
+            ((ChatScreen) (Object) this).handleChatInput(text, true);
             if (this.minecraft != null) {
                 this.minecraft.setScreen(null);
             }
         } else {
-            String current = this.input.getValue();
+            String current = input.getValue();
             String spacer = (!current.isEmpty() && !current.endsWith(" ")) ? " " : "";
-            this.input.insertText(spacer + text);
+            input.insertText(spacer + text);
         }
     }
 
@@ -66,7 +70,7 @@ public abstract class ChatScreenMixin extends Screen {
         ChatHistoryManager manager = ChatHistoryManager.getInstance();
 
         if (CustomChatRenderer.isLightboxOpen()) {
-            if (key == InputConstants.KEY_ESCAPE) {
+            if (key == GLFW.GLFW_KEY_ESCAPE) {
                 CustomChatRenderer.closeLightbox();
                 cir.setReturnValue(true);
             }
@@ -74,59 +78,60 @@ public abstract class ChatScreenMixin extends Screen {
         }
 
         if (CustomChatRenderer.isGifPickerOpen()) {
-            if (key == InputConstants.KEY_ESCAPE) {
+            if (key == GLFW.GLFW_KEY_ESCAPE) {
                 CustomChatRenderer.closeGifPicker();
                 cir.setReturnValue(true);
-            } else if (key == InputConstants.KEY_BACKSPACE) {
+            } else if (key == GLFW.GLFW_KEY_BACKSPACE) {
                 CustomChatRenderer.backspaceGifSearch();
                 cir.setReturnValue(true);
-            } else if (key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) {
+            } else if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
                 CustomChatRenderer.triggerGifSearch();
                 cir.setReturnValue(true);
             }
             return;
         }
 
-        if (key == InputConstants.KEY_F && Screen.hasControlDown()) {
+        if (key == GLFW.GLFW_KEY_F && Screen.hasControlDown()) {
             manager.toggleSearch();
             cir.setReturnValue(true);
             return;
         }
 
         if (manager.isSearchActive()) {
-            if (key == InputConstants.KEY_ESCAPE) {
+            if (key == GLFW.GLFW_KEY_ESCAPE) {
                 manager.setSearchActive(false);
                 cir.setReturnValue(true);
-            } else if (key == InputConstants.KEY_TAB && manager.getSearchMode() == ChatHistoryManager.SearchMode.USER) {
+            } else if (key == GLFW.GLFW_KEY_TAB && manager.getSearchMode() == ChatHistoryManager.SearchMode.USER) {
                 java.util.List<String> suggestions = manager.getUserAutocompleteSuggestions();
                 if (!suggestions.isEmpty()) {
                     manager.setSearchQuery(suggestions.get(0));
                 }
                 cir.setReturnValue(true);
-            } else if (key == InputConstants.KEY_BACKSPACE) {
+            } else if (key == GLFW.GLFW_KEY_BACKSPACE) {
                 manager.backspaceSearch();
                 cir.setReturnValue(true);
-            } else if (key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) {
+            } else if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
                 manager.setSearchActive(false);
                 cir.setReturnValue(true);
             }
             return;
         }
 
-        if ((key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) && this.input != null) {
+        EditBox input = this.clientchatplus$getInput();
+        if ((key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) && input != null) {
             if (Screen.hasShiftDown()) {
-                this.input.setMaxLength(2048);
-                this.input.insertText(" ↵ ");
+                input.setMaxLength(2048);
+                input.insertText(" ↵ ");
                 cir.setReturnValue(true);
                 return;
             }
-            String text = this.input.getValue();
+            String text = input.getValue();
             if (text.contains("↵")) {
                 String[] lines = text.split("\\s*↵\\s*");
                 for (int i = 0; i < lines.length; i++) {
                     String line = lines[i].trim();
                     if (!line.isEmpty()) {
-                        this.handleChatInput(line, i == 0);
+                        ((ChatScreen) (Object) this).handleChatInput(line, i == 0);
                     }
                 }
                 if (this.minecraft != null) {

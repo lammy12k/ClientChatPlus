@@ -1,8 +1,26 @@
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+import java.util.jar.Attributes
+import java.util.jar.JarEntry
+import java.util.jar.JarFile
+import java.util.jar.JarOutputStream
+import java.util.jar.Manifest
+import java.util.Properties
+
 plugins {
     id("net.neoforged.moddev.legacyforge")
+    id("com.gradleup.shadow")
 }
 
 val localRuntime = configurations.create("localRuntime")
+
+val shadowBundle = configurations.create("shadowBundle") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+    extendsFrom(
+        configurations.getByName("shadowImplementation"),
+        configurations.getByName("shadowRuntimeOnly")
+    )
+}
 
 configurations {
     named("runtimeClasspath") {
@@ -21,6 +39,8 @@ configurations {
 dependencies {
     modImplementation("dev.isxander:yet-another-config-lib:${providers.gradleProperty("yacl_version").get()}-forge")
 
+    annotationProcessor("org.spongepowered:mixin:${providers.gradleProperty("mixin_version").get()}:processor")
+
     val tinyfdVersion = providers.gradleProperty("tinyfd_version").get()
 
     compileOnly("org.lwjgl:lwjgl-tinyfd:$tinyfdVersion")
@@ -34,6 +54,7 @@ dependencies {
 }
 
 tasks.named<JavaCompile>("compileJava") {
+    dependsOn("createMinecraftArtifacts")
     source(project(":common").sourceSets.main.get().allSource)
 }
 
@@ -46,6 +67,7 @@ legacyForge {
 
     mixin {
         config("clientchatplus.mixins.json")
+        add(sourceSets.main.get(), "clientchatplus.refmap.json")
     }
 
     runs {
@@ -84,4 +106,77 @@ legacyForge {
             sourceSet(sourceSets.main.get())
         }
     }
+}
+
+tasks.named<Jar>("jar") {
+    manifest {
+        attributes("MixinConfigs" to "clientchatplus.mixins.json")
+    }
+}
+
+tasks.named<ShadowJar>("shadowJar") {
+    dependsOn("jar")
+    from(zipTree(tasks.named<Jar>("jar").flatMap { it.archiveFile })) {
+        exclude("META-INF/MANIFEST.MF")
+    }
+
+    destinationDirectory.set(layout.buildDirectory.dir("devlibs"))
+    archiveFileName.set("ClientChatPlus-forge-${project.version}-${providers.gradleProperty("minecraft_version").get()}-dev.jar")
+
+    configurations = listOf(shadowBundle)
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    isZip64 = true
+
+    transformers.set(transformers.get().filterNot { it.javaClass.name.contains("Manifest") })
+
+    manifest {
+        attributes(
+            "MixinConfigs" to "clientchatplus.mixins.json"
+        )
+    }
+
+    doFirst {
+        manifest.attributes.remove("Multi-Release")
+    }
+
+    mergeServiceFiles()
+    exclude("META-INF/MANIFEST.MF")
+    exclude("META-INF/services/uk.co.caprica.*")
+    exclude("META-INF/versions/**")
+
+    relocate("org.commonmark", "com.kyfstore.ClientChatPlus.libs.commonmark")
+    relocate("net.kyori", "com.kyfstore.ClientChatPlus.libs.kyori")
+    relocate("uk.co.caprica.vlcj", "com.kyfstore.ClientChatPlus.libs.vlcj")
+
+    doLast {
+        val jarFile = archiveFile.get().asFile
+        val tempJar = File(jarFile.parentFile, "${jarFile.name}.tmp")
+        JarFile(jarFile).use { input ->
+            val cleanManifest = Manifest(input.manifest)
+            cleanManifest.mainAttributes.remove(Attributes.Name("Multi-Release"))
+            JarOutputStream(tempJar.outputStream(), cleanManifest).use { out ->
+                input.entries().asSequence()
+                    .filter { it.name != "META-INF/MANIFEST.MF" }
+                    .forEach { entry ->
+                        out.putNextEntry(JarEntry(entry.name))
+                        input.getInputStream(entry).use { it.copyTo(out) }
+                        out.closeEntry()
+                    }
+            }
+        }
+        jarFile.delete()
+        tempJar.renameTo(jarFile)
+    }
+}
+
+val reobfShadowJar = obfuscation.reobfuscate(
+    tasks.named<ShadowJar>("shadowJar"),
+    sourceSets.main.get()
+) {
+    archiveBaseName.set("ClientChatPlus-forge")
+    archiveClassifier.set(providers.gradleProperty("minecraft_version").get())
+}
+
+tasks.named("assemble") {
+    dependsOn(reobfShadowJar)
 }
