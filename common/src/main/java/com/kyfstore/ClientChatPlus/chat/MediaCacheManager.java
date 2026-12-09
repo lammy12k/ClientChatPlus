@@ -3,7 +3,8 @@ package com.kyfstore.ClientChatPlus.chat;
 import com.kyfstore.ClientChatPlus.config.ChatConfig;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
@@ -415,11 +416,14 @@ public class MediaCacheManager {
                     int w = gifFrames.getFirst().image.getWidth();
                     int h = gifFrames.getFirst().image.getHeight();
                     Minecraft.getInstance().execute(() -> {
+                        var textureManager = Minecraft.getInstance().getTextureManager();
                         for (DecodedGifFrame f : gifFrames) {
-                            Identifier texId = Identifier.fromNamespaceAndPath("clientchatplus", "cache/" + UUID.randomUUID().toString().replace("-", ""));
-                            DynamicTexture tex = new DynamicTexture(() -> "clientchatplus_" + texId.getPath(), f.image);
-                            Minecraft.getInstance().getTextureManager().register(texId, tex);
-                            entry.frames.add(new GifFrame(texId, tex, f.delayMs));
+                            try (f.image) {
+                                Identifier texId = Identifier.fromNamespaceAndPath("clientchatplus", "cache/" + UUID.randomUUID().toString().replace("-", ""));
+                                TextureResources tex = TextureResources.from2dImage(() -> "clientchatplus_" + texId.getPath(), f.image);
+                                textureManager.registerProvider(texId, new ExternalTextureProvider(tex));
+                                entry.frames.add(new GifFrame(texId, tex, f.delayMs));
+                            }
                         }
                         entry.textureId = entry.frames.getFirst().textureId;
                         entry.texture = entry.frames.getFirst().texture;
@@ -440,14 +444,16 @@ public class MediaCacheManager {
             int h = nativeImage.getHeight();
             Identifier texId = Identifier.fromNamespaceAndPath("clientchatplus", "cache/" + UUID.randomUUID().toString().replace("-", ""));
             Minecraft.getInstance().execute(() -> {
-                DynamicTexture texture = new DynamicTexture(() -> "clientchatplus_" + texId.getPath(), nativeImage);
-                Minecraft.getInstance().getTextureManager().register(texId, texture);
-                entry.textureId = texId;
-                entry.texture = texture;
-                entry.width = w;
-                entry.height = h;
-                entry.ready = true;
-                ChatHistoryManager.getInstance().invalidateLayouts();
+                try (nativeImage) {
+                    TextureResources texture = TextureResources.from2dImage(() -> "clientchatplus_" + texId.getPath(), nativeImage);
+                    Minecraft.getInstance().getTextureManager().registerProvider(texId, new ExternalTextureProvider(texture));
+                    entry.textureId = texId;
+                    entry.texture = texture;
+                    entry.width = w;
+                    entry.height = h;
+                    entry.ready = true;
+                    ChatHistoryManager.getInstance().invalidateLayouts();
+                }
             });
         } catch (Exception e) {
             entry.failed = true;
@@ -566,14 +572,14 @@ public class MediaCacheManager {
     private record DecodedGifFrame(NativeImage image, int delayMs) {
     }
 
-    public record GifFrame(Identifier textureId, DynamicTexture texture, int delayMs) {
+    public record GifFrame(Identifier textureId, TextureResources texture, int delayMs) {
     }
 
     public static class CachedImage {
         public volatile boolean ready = false;
         public volatile boolean failed = false;
         public volatile Identifier textureId;
-        public volatile DynamicTexture texture;
+        public volatile TextureResources texture;
         public volatile int width;
         public volatile int height;
         public volatile String siteTitle = null;

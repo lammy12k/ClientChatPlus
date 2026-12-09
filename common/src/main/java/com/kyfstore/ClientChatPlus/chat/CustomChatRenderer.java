@@ -5,8 +5,8 @@ import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -205,7 +205,7 @@ public class CustomChatRenderer {
                 graphics.fill(-2, -1, chatWidth + 4, msg.totalHeight - 1, bgColor);
             }
 
-            int textAlpha = Math.max(4, Mth.clamp((int) (combinedAlpha * 255.0f), 0, 255));
+            int textAlpha = Math.max(4, Math.clamp((int) (combinedAlpha * 255.0f), 0, 255));
             if (msg.isMention) {
                 graphics.fill(-2, -1, 0, msg.totalHeight - 1, (textAlpha << 24) | 0xFFAA00);
             }
@@ -294,7 +294,7 @@ public class CustomChatRenderer {
                     float ratio = Math.min(1.0f, Math.min((float) maxImgW / img.width, (float) maxImgH / img.height));
                     int drawW = Math.max(1, Mth.floor(img.width * ratio));
                     int drawH = Math.max(1, Mth.floor(img.height * ratio));
-                    graphics.blit(RenderPipelines.GUI_TEXTURED, currentTex, 0, lineY, 0.0f, 0.0f, drawW, drawH, drawW, drawH);
+                    graphics.blit(GuiPipeline.TEXTURED, currentTex, 0, lineY, 0.0f, 0.0f, drawW, drawH, drawW, drawH);
                     if (focused && !isLightboxOpen()) {
                         int ix1 = leftX;
                         int iy1 = Mth.floor(drawY + lineY * scale);
@@ -341,7 +341,7 @@ public class CustomChatRenderer {
                     int vidTop = lineY + 13;
                     graphics.fill(2, vidTop, 2 + drawW, vidTop + drawH, (textAlpha << 24) | 0x050507);
                     if (vidTex != null && vp.getWidth() > 0 && vp.getHeight() > 0) {
-                        graphics.blit(RenderPipelines.GUI_TEXTURED, vidTex, 2, vidTop, 0.0f, 0.0f, drawW, drawH, drawW, drawH);
+                        graphics.blit(GuiPipeline.TEXTURED, vidTex, 2, vidTop, 0.0f, 0.0f, drawW, drawH, drawW, drawH);
                     } else {
                         String statusLabel = vp.isPaused() ? "Click ▶ to Play" : "Loading video...";
                         int labelX = 2 + Math.max(4, (drawW - font.width(statusLabel)) / 2);
@@ -367,7 +367,7 @@ public class CustomChatRenderer {
                     int seekBarW = seekBarX2 - seekBarX1;
 
                     graphics.fill(seekBarX1, controlsY + 6, seekBarX2, controlsY + 9, (textAlpha << 24) | 0x3A3F4B);
-                    float vidProgress = (durMs > 0) ? Mth.clamp((float) curMs / (float) durMs, 0.0f, 1.0f) : 0.0f;
+                    float vidProgress = (durMs > 0) ? Math.clamp((float) curMs / (float) durMs, 0.0f, 1.0f) : 0.0f;
                     int fillW = Mth.floor(seekBarW * vidProgress);
                     if (fillW > 0) {
                         graphics.fill(seekBarX1, controlsY + 6, seekBarX1 + fillW, controlsY + 9, (textAlpha << 24) | 0x5865F2);
@@ -413,7 +413,7 @@ public class CustomChatRenderer {
                         final int sWidth = Math.max(1, sX2 - sX1);
                         activeClickZones.add(new ClickZone(sX1, ctrlTopScr, sX2, ctrlBotScr, () -> {
                             if (totalDur > 0) {
-                                double pct = Mth.clamp((mc.mouseHandler.xpos() * mc.getWindow().getGuiScaledWidth() / (double) mc.getWindow().getScreenWidth() - sLeft) / (double) sWidth, 0.0, 1.0);
+                                double pct = Math.clamp((mc.mouseHandler.getScaledXPos(Minecraft.getInstance().getWindow()) * mc.getWindow().getGuiScaledWidth() / (double) mc.getWindow().getScreenWidth() - sLeft) / (double) sWidth, 0.0, 1.0);
                                 vp.seekMs((long) (totalDur * pct));
                             }
                         }));
@@ -427,7 +427,7 @@ public class CustomChatRenderer {
                         final int vLeft = vX1;
                         final int vWidth = Math.max(1, vX2 - vX1);
                         activeClickZones.add(new ClickZone(vX1, ctrlTopScr, vX2, ctrlBotScr, () -> {
-                            double pct = Mth.clamp((mc.mouseHandler.xpos() * mc.getWindow().getGuiScaledWidth() / (double) mc.getWindow().getScreenWidth() - vLeft) / (double) vWidth, 0.0, 1.0);
+                            double pct = Math.clamp((mc.mouseHandler.getScaledXPos(Minecraft.getInstance().getWindow()) * mc.getWindow().getGuiScaledWidth() / (double) mc.getWindow().getScreenWidth() - vLeft) / (double) vWidth, 0.0, 1.0);
                             vp.setVolume((int) Math.round(pct * 100.0));
                         }));
 
@@ -643,7 +643,7 @@ public class CustomChatRenderer {
 
         if (hasImage) {
             if (!descLines.isEmpty()) curY += 2;
-            graphics.blit(RenderPipelines.GUI_TEXTURED, currentTex, px + 4, curY, 0.0f, 0.0f, drawW, drawH, drawW, drawH);
+            graphics.blit(GuiPipeline.TEXTURED, currentTex, px + 4, curY, 0.0f, 0.0f, drawW, drawH, drawW, drawH);
         } else if (!hasTitle && !hasDesc) {
             graphics.text(font, img.failed ? "No preview metadata" : "Loading preview...", px + 4, curY, 0xFFAAAAAA, false);
         }
@@ -876,7 +876,7 @@ public class CustomChatRenderer {
                 int dh = Math.max(1, Mth.floor(thumb.height * ratio));
                 int dx = cx + (cellW - dw) / 2;
                 int dy = cy + (cellH - dh) / 2;
-                graphics.blit(RenderPipelines.GUI_TEXTURED, tex, dx, dy, 0.0f, 0.0f, dw, dh, dw, dh);
+                graphics.blit(GuiPipeline.TEXTURED, tex, dx, dy, 0.0f, 0.0f, dw, dh, dw, dh);
             } else {
                 graphics.text(font, "GIF", cx + (cellW - font.width("GIF")) / 2, cy + (cellH - font.lineHeight) / 2, 0xFF667788, false);
             }
@@ -924,7 +924,7 @@ public class CustomChatRenderer {
             if (closeHover) graphics.requestCursor(CursorTypes.POINTING_HAND);
 
             if (img.ready && tex != null) {
-                graphics.blit(RenderPipelines.GUI_TEXTURED, tex, bx + 4, by + 18, 0.0f, 0.0f, drawW, drawH, drawW, drawH);
+                graphics.blit(GuiPipeline.TEXTURED, tex, bx + 4, by + 18, 0.0f, 0.0f, drawW, drawH, drawW, drawH);
             }
 
             final String openUrl = lightboxImageUrl;
@@ -970,7 +970,7 @@ public class CustomChatRenderer {
 
             graphics.fill(bx + 4, by + 17, bx + 4 + drawW, by + 17 + drawH, 0xFF050507);
             if (tex != null && vp.getWidth() > 0 && vp.getHeight() > 0) {
-                graphics.blit(RenderPipelines.GUI_TEXTURED, tex, bx + 4, by + 17, 0.0f, 0.0f, drawW, drawH, drawW, drawH);
+                graphics.blit(GuiPipeline.TEXTURED, tex, bx + 4, by + 17, 0.0f, 0.0f, drawW, drawH, drawW, drawH);
             }
 
             graphics.fill(bx + 4, controlsY, bx + boxW - 4, controlsY + 16, 0xFF1E2128);
@@ -989,7 +989,7 @@ public class CustomChatRenderer {
             int seekBarW = seekBarX2 - seekBarX1;
 
             graphics.fill(seekBarX1, controlsY + 6, seekBarX2, controlsY + 10, 0xFF3A3F4B);
-            float vidProg = (durMs > 0) ? Mth.clamp((float) curMs / (float) durMs, 0.0f, 1.0f) : 0.0f;
+            float vidProg = (durMs > 0) ? Math.clamp((float) curMs / (float) durMs, 0.0f, 1.0f) : 0.0f;
             int fillW = Mth.floor(seekBarW * vidProg);
             if (fillW > 0) {
                 graphics.fill(seekBarX1, controlsY + 6, seekBarX1 + fillW, controlsY + 10, 0xFF5865F2);
@@ -1012,7 +1012,7 @@ public class CustomChatRenderer {
             final int sWidth = Math.max(1, seekBarW);
             activeClickZones.add(new ClickZone(seekBarX1, controlsY, seekBarX2, controlsY + 16, () -> {
                 if (totalDur > 0) {
-                    double pct = Mth.clamp((mc.mouseHandler.xpos() * mc.getWindow().getGuiScaledWidth() / (double) mc.getWindow().getScreenWidth() - sLeft) / (double) sWidth, 0.0, 1.0);
+                    double pct = Math.clamp((mc.mouseHandler.getScaledXPos(Minecraft.getInstance().getWindow()) * mc.getWindow().getGuiScaledWidth() / (double) mc.getWindow().getScreenWidth() - sLeft) / (double) sWidth, 0.0, 1.0);
                     vp.seekMs((long) (totalDur * pct));
                 }
             }));
@@ -1020,7 +1020,7 @@ public class CustomChatRenderer {
             final int vLeft = volBarX1;
             final int vWidth = Math.max(1, volBarW);
             activeClickZones.add(new ClickZone(volBarX1, controlsY, volBarX1 + volBarW, controlsY + 16, () -> {
-                double pct = Mth.clamp((mc.mouseHandler.xpos() * mc.getWindow().getGuiScaledWidth() / (double) mc.getWindow().getScreenWidth() - vLeft) / (double) vWidth, 0.0, 1.0);
+                double pct = Math.clamp((mc.mouseHandler.getScaledXPos(Minecraft.getInstance().getWindow()) * mc.getWindow().getGuiScaledWidth() / (double) mc.getWindow().getScreenWidth() - vLeft) / (double) vWidth, 0.0, 1.0);
                 vp.setVolume((int) Math.round(pct * 100.0));
             }));
         }

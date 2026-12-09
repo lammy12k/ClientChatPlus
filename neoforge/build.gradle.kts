@@ -12,12 +12,19 @@ configurations {
         resolutionStrategy {
             force(
                 "net.java.dev.jna:jna:${providers.gradleProperty("jna_version").get()}",
-                "net.java.dev.jna:jna-platform:${providers.gradleProperty("jna_version").get()}"
+                "net.java.dev.jna:jna-platform:${providers.gradleProperty("jna_version").get()}",
+                "org.lwjgl:lwjgl:${providers.gradleProperty("lwjgl-mojang_version").get()}"
             )
         }
     }
 }
 
+repositories {
+    maven {
+        name = "Mojang"
+        url = uri("https://libraries.minecraft.net/")
+    }
+}
 
 dependencies {
     implementation("dev.isxander:yet-another-config-lib:${providers.gradleProperty("yacl_version").get()}-neoforge")

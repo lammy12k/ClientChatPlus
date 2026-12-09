@@ -2,14 +2,17 @@ package com.kyfstore.ClientChatPlus.chat;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
-import com.mojang.renderpearl.backend.opengl.GlTexture;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 
 import java.lang.reflect.Method;
+import java.nio.ByteBuffer;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.function.Supplier;
@@ -57,8 +60,13 @@ public class WaterMediaBridge {
         private final Identifier textureId;
         private Object player;
         private boolean initFailed = false;
-        private GlTexture wrappedGlTexture;
-        private int lastBoundGlId = -1;
+
+        private GpuTexture gpuTexture;
+        private GpuTextureView textureView;
+        private TextureResources textureResources;
+        private int texWidth = -1;
+        private int texHeight = -1;
+
         private boolean muted = false;
         private boolean paused = true;
         private int volume = 100;
@@ -82,11 +90,23 @@ public class WaterMediaBridge {
                     return;
                 }
 
-                Method glEngineMethod = playerApiClass.getMethod("glEngine", Thread.class, Executor.class);
                 Method alEngineMethod = playerApiClass.getMethod("alEngine");
                 Supplier<Object> gfxSupplier = () -> {
                     try {
-                        return glEngineMethod.invoke(null, renderThread, renderExecutor);
+                        // Prefer CPU/memory engine so Vulkan & OpenGL both work without a GL context
+                        for (String methodName : new String[]{"memoryEngine", "memEngine", "rawEngine"}) {
+                            try {
+                                Method m = playerApiClass.getMethod(methodName, Thread.class, Executor.class);
+                                return m.invoke(null, renderThread, renderExecutor);
+                            } catch (NoSuchMethodException ignored) {
+                            }
+                            try {
+                                Method m = playerApiClass.getMethod(methodName);
+                                return m.invoke(null);
+                            } catch (NoSuchMethodException ignored) {
+                            }
+                        }
+                        return null;
                     } catch (Throwable t) {
                         return null;
                     }
@@ -122,6 +142,52 @@ public class WaterMediaBridge {
             }
         }
 
+        private ByteBuffer extractFrameBuffer() {
+            for (String methodName : new String[]{"buffer", "frameBuffer", "rawBuffer", "data", "pixels"}) {
+                try {
+                    Object res = mediaPlayerClass.getMethod(methodName).invoke(player);
+                    if (res instanceof ByteBuffer buf) {
+                        return buf;
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+            return null;
+        }
+
+        private void ensureTextureAllocated(int w, int h) {
+            if (gpuTexture != null && texWidth == w && texHeight == h) {
+                return;
+            }
+            TextureResources oldResources = this.textureResources;
+
+            GpuDevice device = RenderSystem.getDevice();
+            this.gpuTexture = device.createTexture(
+                    () -> "clientchatplus_watermedia_" + textureId.getPath(),
+                    GpuTexture.USAGE_TEXTURE_BINDING | GpuTexture.USAGE_COPY_DST,
+                    GpuFormat.RGBA8_UNORM,
+                    w, h, 1, 1
+            );
+            this.textureView = device.createTextureView(this.gpuTexture);
+            this.textureResources = new TextureResources(
+                    this.gpuTexture,
+                    this.textureView,
+                    RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)
+            );
+            this.texWidth = w;
+            this.texHeight = h;
+
+            Minecraft.getInstance().getTextureManager().registerProvider(
+                    this.textureId,
+                    new ExternalTextureProvider(this.textureResources)
+            );
+
+            if (oldResources != null) {
+                oldResources.close();
+            }
+            ChatHistoryManager.getInstance().invalidateLayouts();
+        }
+
         @Override
         public Identifier updateAndGetTextureId() {
             if (player == null) {
@@ -129,37 +195,25 @@ public class WaterMediaBridge {
                 if (player == null) return null;
             }
             try {
-                Object texObj = mediaPlayerClass.getMethod("texture").invoke(player);
-                int glId = (texObj instanceof Number num) ? num.intValue() : -1;
-                if (glId <= 0) return null;
-
                 int w = getWidth();
                 int h = getHeight();
                 if (w <= 0 || h <= 0) return null;
 
-                if (glId != lastBoundGlId || wrappedGlTexture == null) {
-                    lastBoundGlId = glId;
-                    wrappedGlTexture = new ExternalGlTexture(glId, w, h);
-                    GpuTextureView view = RenderSystem.getDevice().createTextureView(wrappedGlTexture);
-                    AbstractTexture mcTex = new AbstractTexture() {
-                        {
-                            this.texture = wrappedGlTexture;
-                            this.textureView = view;
-                        }
+                ByteBuffer frameBuffer = extractFrameBuffer();
+                if (frameBuffer == null) return null;
 
-                        @Override
-                        public GpuTexture getTexture() {
-                            return wrappedGlTexture;
-                        }
+                ensureTextureAllocated(w, h);
 
-                        @Override
-                        public GpuTextureView getTextureView() {
-                            return view;
-                        }
-                    };
-                    Minecraft.getInstance().getTextureManager().register(textureId, mcTex);
-                    ChatHistoryManager.getInstance().invalidateLayouts();
+                ByteBuffer slice = frameBuffer.duplicate();
+                slice.rewind();
+                int expectedBytes = w * h * 4;
+                if (slice.remaining() >= expectedBytes) {
+                    slice.limit(expectedBytes);
+                    RenderSystem.getDevice()
+                            .createCommandEncoder()
+                            .writeToTexture(this.gpuTexture, slice, 0, 0, 0, 0, w, h);
                 }
+
                 return textureId;
             } catch (Throwable t) {
                 return null;
@@ -199,17 +253,14 @@ public class WaterMediaBridge {
                 return false;
             }
         }
-
         @Override
         public boolean isPaused() {
             return paused;
         }
-
         @Override
         public boolean isMuted() {
             return muted;
         }
-
         @Override
         public void togglePause() {
             if (player == null) return;
@@ -219,7 +270,6 @@ public class WaterMediaBridge {
             } catch (Throwable t) {
             }
         }
-
         @Override
         public void toggleMute() {
             if (player == null) return;
@@ -229,15 +279,13 @@ public class WaterMediaBridge {
             } catch (Throwable t) {
             }
         }
-
         @Override
         public int getVolume() {
             return muted ? 0 : volume;
         }
-
         @Override
         public void setVolume(int vol) {
-            this.volume = Math.max(0, Math.min(100, vol));
+            this.volume = Math.clamp(vol, 0, 100);
             this.muted = (this.volume == 0);
             if (player == null) return;
             try {
@@ -246,7 +294,6 @@ public class WaterMediaBridge {
             } catch (Throwable ignored) {
             }
         }
-
         @Override
         public long getTimeMs() {
             if (player == null) return 0L;
@@ -257,7 +304,6 @@ public class WaterMediaBridge {
                 return 0L;
             }
         }
-
         @Override
         public long getDurationMs() {
             if (player == null) return 0L;
@@ -268,7 +314,6 @@ public class WaterMediaBridge {
                 return 0L;
             }
         }
-
         @Override
         public void seekMs(long targetMs) {
             if (player == null) return;
@@ -277,24 +322,24 @@ public class WaterMediaBridge {
             } catch (Throwable ignored) {
             }
         }
-
         @Override
         public void release() {
-            if (player == null) return;
-            try {
-                mediaPlayerClass.getMethod("release").invoke(player);
-            } catch (Throwable t) {
+            if (player != null) {
+                try {
+                    mediaPlayerClass.getMethod("release").invoke(player);
+                } catch (Throwable ignored) {
+                }
+                player = null;
             }
-        }
-
-        private static class ExternalGlTexture extends GlTexture {
-            protected ExternalGlTexture(int glId, int width, int height) {
-                super(GpuTexture.USAGE_TEXTURE_BINDING, "clientchatplus_watermedia", GpuFormat.RGBA8_UNORM, width, height, 1, 1, glId, null);
-            }
-
-            @Override
-            public void close() {
-            }
+            Minecraft.getInstance().execute(() -> {
+                Minecraft.getInstance().getTextureManager().release(textureId);
+                if (textureResources != null) {
+                    textureResources.close();
+                    textureResources = null;
+                }
+                gpuTexture = null;
+                textureView = null;
+            });
         }
     }
 }

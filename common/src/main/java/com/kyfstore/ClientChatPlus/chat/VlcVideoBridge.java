@@ -2,7 +2,8 @@ package com.kyfstore.ClientChatPlus.chat;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 import uk.co.caprica.vlcj.factory.MediaPlayerFactory;
 import uk.co.caprica.vlcj.factory.discovery.NativeDiscovery;
@@ -71,7 +72,7 @@ public class VlcVideoBridge {
     public static class VlcHandle implements VideoPlayerHandle {
         private final EmbeddedMediaPlayer mediaPlayer;
         private final Identifier textureId;
-        private DynamicTexture dynamicTexture;
+        private TextureResources textureResources;
         private NativeImage nativeImage;
         private int[] pixelStaging;
         private volatile int videoWidth = 0;
@@ -150,14 +151,17 @@ public class VlcVideoBridge {
             if (w <= 0 || h <= 0 || pixelStaging == null) return null;
 
             if (nativeImage == null || nativeImage.getWidth() != w || nativeImage.getHeight() != h) {
-                if (dynamicTexture != null) {
-                    dynamicTexture.close();
+                if (nativeImage != null) {
+                    nativeImage.close();
+                }
+                if (textureResources != null) {
+                    textureResources.close();
+                    textureResources = null;
                 }
                 nativeImage = new NativeImage(NativeImage.Format.RGBA, w, h, false);
-                dynamicTexture = new DynamicTexture(() -> "clientchatplus_" + textureId.getPath(), nativeImage);
-                Minecraft.getInstance().getTextureManager().register(textureId, dynamicTexture);
                 frameDirty = true;
             }
+
 
             if (frameDirty) {
                 frameDirty = false;
@@ -173,7 +177,13 @@ public class VlcVideoBridge {
                         nativeImage.setPixelABGR(x, y, abgr);
                     }
                 }
-                dynamicTexture.upload();
+
+                TextureResources oldResources = textureResources;
+                textureResources = TextureResources.from2dImage(() -> "clientchatplus_" + textureId.getPath(), nativeImage);
+                Minecraft.getInstance().getTextureManager().registerProvider(textureId, new ExternalTextureProvider(textureResources));
+                if (oldResources != null) {
+                    oldResources.close();
+                }
             }
 
             return textureId;
@@ -256,8 +266,16 @@ public class VlcVideoBridge {
                 mediaPlayer.release();
             } catch (Throwable ignored) {
             }
-            if (dynamicTexture != null) {
-                dynamicTexture.close();
+            if (textureId != null) {
+                Minecraft.getInstance().getTextureManager().release(textureId);
+            }
+            if (textureResources != null) {
+                textureResources.close();
+                textureResources = null;
+            }
+            if (nativeImage != null) {
+                nativeImage.close();
+                nativeImage = null;
             }
         }
     }

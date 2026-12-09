@@ -593,7 +593,7 @@ public class MessageFormatter {
                 }
             }
             return Optional.empty();
-        }, Style.EMPTY);
+        }, Optional.empty(), Style.EMPTY);
         lines.add(current[0]);
         return lines;
     }
