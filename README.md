@@ -1,6 +1,6 @@
 # ClientChatPlus
 
-**ClientChatPlus** is a lightweight, client-side chat overhaul for **Minecraft 26.3, Minecraft 1.21.11, Minecraft 1.21.1, and Minecraft 1.20.1**, providing Discord-style formatting, rich media embeds, smooth animations, and chat history tools across **Fabric**, **NeoForge**, and **Forge (1.20.1 only)**.
+**ClientChatPlus** is a lightweight, client-side chat overhaul for **Minecraft 26.4, Minecraft 26.3, Minecraft 1.21.11, Minecraft 1.21.1, and Minecraft 1.20.1**, providing Discord-style formatting, rich media embeds, smooth animations, and chat history tools across **Fabric**, **NeoForge**, and **Forge (1.20.1 only)**.
 
 ---
 
@@ -36,6 +36,7 @@
 
 | Minecraft Version | Java Version | Supported Loaders | Required? |
 | :--- | :--- | :--- | :--- |
+| **Minecraft 26.4**       | Java 25      | Fabric / NeoForge    | **Required**|
 | **Minecraft 26.3** | Java 25 | Fabric / NeoForge | **Required** |
 | **Minecraft 1.21.11** | Java 21 | Fabric / NeoForge | **Required** |
 | **Minecraft 1.21.1** | Java 21 | Fabric / NeoForge | **Required** |
@@ -58,6 +59,7 @@
 ## Installation & Configuration
 
 1. Install the appropriate mod loader for your Minecraft version:
+   - **Minecraft 26.4:** Fabirc or NeoForge
    - **Minecraft 26.3:** Fabric or NeoForge
    - **Minecraft 1.21.11:** Fabric or NeoForge
    - **Minecraft 1.21.1:** Fabric or NeoForge
