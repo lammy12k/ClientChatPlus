@@ -66,6 +66,7 @@
    - **Minecraft 1.20.1:** Fabric or Forge
 
 2. Ensure you have the correct Java version installed:
+   - **Minecraft 26.4:** Java 25
    - **Minecraft 26.3:** Java 25
    - **Minecraft 1.21.11:** Java 21
    - **Minecraft 1.21.1:** Java 21
