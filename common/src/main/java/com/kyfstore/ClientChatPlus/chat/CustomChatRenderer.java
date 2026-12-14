@@ -68,6 +68,38 @@ public class CustomChatRenderer {
         }
     }
 
+    private static List<TwemojiManager.EmojiSuggestion> emojiSuggestions = List.of();
+    private static int selectedEmojiIndex = 0;
+    private static java.util.function.Consumer<String> emojiApplyHandler = null;
+
+    public static boolean isEmojiAutocompleteOpen() {
+        return !emojiSuggestions.isEmpty() && emojiApplyHandler != null;
+    }
+
+    public static void setEmojiAutocomplete(List<TwemojiManager.EmojiSuggestion> suggestions, java.util.function.Consumer<String> onApply) {
+        emojiSuggestions = suggestions;
+        emojiApplyHandler = onApply;
+        selectedEmojiIndex = 0;
+    }
+
+    public static void clearEmojiAutocomplete() {
+        emojiSuggestions = List.of();
+        emojiApplyHandler = null;
+        selectedEmojiIndex = 0;
+    }
+
+    public static void moveEmojiSelection(int delta) {
+        if (emojiSuggestions.isEmpty()) return;
+        int size = emojiSuggestions.size();
+        selectedEmojiIndex = (selectedEmojiIndex + delta + size) % size;
+    }
+
+    public static void acceptSelectedEmoji() {
+        if (!isEmojiAutocompleteOpen()) return;
+        int idx = Math.clamp(selectedEmojiIndex, 0, emojiSuggestions.size() - 1);
+        emojiApplyHandler.accept(emojiSuggestions.get(idx).shortcode());
+    }
+
     public static void appendGifSearchChar(char c) {
         if (gifSearchQuery.length() < 40) {
             gifSearchQuery += c;
@@ -139,6 +171,8 @@ public class CustomChatRenderer {
                 renderLightboxModal(graphics, font, mc, mouseX, mouseY, mc.getWindow().getGuiScaledWidth(), screenHeight);
             } else if (focused && gifPickerOpen) {
                 renderGifPickerModal(graphics, font, leftX, bottomY - 2, mouseX, mouseY);
+            } else if (focused && isEmojiAutocompleteOpen()) {
+                renderEmojiAutocompletePopup(graphics, font, leftX, screenHeight - 18, mouseX, mouseY);
             }
             return;
         }
@@ -233,19 +267,37 @@ public class CustomChatRenderer {
 
                 for (ChatFormattedLine.VisualRow row : fLine.visualRows) {
                     for (ChatFormattedLine.PositionedPiece piece : row.pieces) {
-                        float extraShift = ((fLine.isBullet || fLine.isQuote) && fLine.hasSenderPrefix && piece.offsetX() >= markerX - 2)
-                                ? (fLine.isBullet ? 7.0f : 6.0f)
-                                : 0.0f;
-                        float pieceX = indent + piece.offsetX() + extraShift;
+                        float pieceX = indent + piece.offsetX();
                         float pieceY = lineY + (row.height - (font.lineHeight + cfg.lineSpacing) * piece.scale()) * 0.5f;
+
+                        if (piece.emojiUrl() != null) {
+                            int emojiSize = Mth.ceil(font.lineHeight * piece.scale());
+                            Identifier emojiTex = TwemojiManager.getOrFetchEmojiTexture(piece.emojiUrl());
+                            if (emojiTex != null) {
+                                graphics.blit(RenderPipelines.GUI_TEXTURED, emojiTex, Mth.floor(pieceX), Mth.floor(pieceY), 0.0f, 0.0f, emojiSize, emojiSize, emojiSize, emojiSize);
+                            } else {
+                                graphics.text(font, piece.emojiTooltip() != null ? piece.emojiTooltip() : "?", Mth.floor(pieceX), Mth.floor(pieceY), textColor, true);
+                            }
+                            if (isMsgHovered && piece.emojiTooltip() != null) {
+                                int ex1 = leftX + Mth.floor(pieceX * scale);
+                                int ey1 = Mth.floor(drawY + pieceY * scale);
+                                int ex2 = ex1 + Mth.ceil(emojiSize * scale);
+                                int ey2 = ey1 + Mth.ceil(emojiSize * scale);
+                                if (mouseX >= ex1 && mouseX <= ex2 && mouseY >= ey1 && mouseY <= ey2) {
+                                    hoveredStyle = Style.EMPTY.withHoverEvent(new HoverEvent.ShowText(Component.literal(piece.emojiTooltip())));
+                                }
+                            }
+                            continue;
+                        }
 
                         graphics.pose().pushMatrix();
                         graphics.pose().translate(pieceX, pieceY);
                         graphics.pose().scale(piece.scale(), piece.scale());
+                        renderInlineCodePillBackgrounds(graphics, font, piece.seq(), textAlpha);
                         graphics.text(font, piece.seq(), 0, 0, textColor, true);
                         graphics.pose().popMatrix();
 
-                        if (isMsgHovered) {
+                        if (isMsgHovered && piece.seq() != null) {
                             float rowScreenTop = drawY + lineY * scale;
                             float rowScreenBottom = rowScreenTop + row.height * scale;
                             if (mouseY >= rowScreenTop && mouseY <= rowScreenBottom) {
@@ -501,6 +553,9 @@ public class CustomChatRenderer {
         }
         if (focused && gifPickerOpen) {
             renderGifPickerModal(graphics, font, leftX, bottomY - 2, mouseX, mouseY);
+        }
+        if (focused && isEmojiAutocompleteOpen() && !gifPickerOpen && !isLightboxOpen()) {
+            renderEmojiAutocompletePopup(graphics, font, leftX, screenHeight - 18, mouseX, mouseY);
         }
         if (focused && manager.getUnreadNewMessages() > 0 && manager.getScrollPixels() > 0) {
             renderNewMessagesPill(graphics, font, leftX, bottomY - 14, Mth.ceil(chatWidth * scale), mouseX, mouseY, manager);
@@ -1026,6 +1081,34 @@ public class CustomChatRenderer {
         }
     }
 
+    private static void renderInlineCodePillBackgrounds(GuiGraphicsExtractor graphics, Font font, FormattedCharSequence seq, int textAlpha) {
+        final float[] curX = {0.0f};
+        final float[] pillStart = {-1.0f};
+        seq.accept((index, style, codePoint) -> {
+            boolean isCode = "clientchatplus:inline_code".equals(style.getInsertion());
+            float charW = font.width(Component.literal(Character.toString(codePoint)).withStyle(style));
+            if (isCode) {
+                if (pillStart[0] < 0.0f) {
+                    pillStart[0] = curX[0];
+                }
+            } else if (pillStart[0] >= 0.0f) {
+                int x1 = Mth.floor(pillStart[0]);
+                int x2 = Mth.ceil(curX[0]);
+                graphics.fill(x1, -1, x2, font.lineHeight, (textAlpha << 24) | 0x2B2D31);
+                graphics.fill(x1 + 1, 0, x2 - 1, font.lineHeight - 1, (textAlpha << 24) | 0x16181D);
+                pillStart[0] = -1.0f;
+            }
+            curX[0] += charW;
+            return true;
+        });
+        if (pillStart[0] >= 0.0f) {
+            int x1 = Mth.floor(pillStart[0]);
+            int x2 = Mth.ceil(curX[0]);
+            graphics.fill(x1, -1, x2, font.lineHeight, (textAlpha << 24) | 0x2B2D31);
+            graphics.fill(x1 + 1, 0, x2 - 1, font.lineHeight - 1, (textAlpha << 24) | 0x16181D);
+        }
+    }
+
     private static int drawPillButton(GuiGraphicsExtractor graphics, Font font, int x, int y, String label, int mouseX, int mouseY, int baseColor, Runnable action) {
         int w = font.width(label) + 8;
         int h = 11;
@@ -1100,6 +1183,43 @@ public class CustomChatRenderer {
             return true;
         }
         return false;
+    }
+
+    private static void renderEmojiAutocompletePopup(GuiGraphicsExtractor graphics, Font font, int x, int bottomY, int mouseX, int mouseY) {
+        int count = emojiSuggestions.size();
+        int rowH = 13;
+        int boxW = 148;
+        int boxH = count * rowH + 4;
+        int by = Math.max(4, bottomY - boxH);
+
+        graphics.fill(x - 1, by - 1, x + boxW + 1, by + boxH + 1, 0xFF3A3F4B);
+        graphics.fill(x, by, x + boxW, by + boxH, 0xF514161D);
+
+        int itemY = by + 2;
+        for (int i = 0; i < count; i++) {
+            TwemojiManager.EmojiSuggestion item = emojiSuggestions.get(i);
+            boolean hovered = mouseX >= x && mouseX <= x + boxW && mouseY >= itemY && mouseY < itemY + rowH;
+            if (hovered) {
+                selectedEmojiIndex = i;
+                graphics.requestCursor(CursorTypes.POINTING_HAND);
+            }
+            boolean selected = (i == selectedEmojiIndex);
+            if (selected) {
+                graphics.fill(x + 1, itemY, x + boxW - 1, itemY + rowH, 0xDD2B4C7E);
+            }
+            Identifier tex = TwemojiManager.getOrFetchEmojiTexture(item.textureUrl());
+            if (tex != null) {
+                graphics.blit(RenderPipelines.GUI_TEXTURED, tex, x + 4, itemY + 2, 0.0f, 0.0f, 9, 9, 9, 9);
+            }
+            graphics.text(font, item.shortcode(), x + 17, itemY + 3, selected ? 0xFFFFFF55 : 0xFFE6EDF3, false);
+            final String chosen = item.shortcode();
+            activeClickZones.add(new ClickZone(x, itemY, x + boxW, itemY + rowH, () -> {
+                if (emojiApplyHandler != null) {
+                    emojiApplyHandler.accept(chosen);
+                }
+            }));
+            itemY += rowH;
+        }
     }
 
     private record ClickZone(int x1, int y1, int x2, int y2, Runnable action) {
