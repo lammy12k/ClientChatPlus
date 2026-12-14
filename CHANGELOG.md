@@ -2,10 +2,25 @@
 
 All notable changes to **ClientChatPlus** will be documented in this file.
 
+## [0.1.4-SNAPSHOT] - 2026-12-13
+
+### Added
+* **Twemoji & Discord Custom Emoji Support:** Renders `:shortcodes:` (such as `:fire:`, `:+1:`, `:v:`), raw Unicode emojis, and Discord custom emojis (`<:name:id>` and animated `<a:name:id>`) inline with hover tooltips.
+* **Inline `:shortcode` Autocomplete:** Typing `:` followed by 2 or more characters opens a live Twemoji suggestion popup above the chat input with `Up`/`Down`, `Tab`, `Enter`, and click completion.
+* **Inline Heading Reset (`\r`):** Typing `\r` after an inline heading (`#`, `##`, `###`, `-#`) resets the remaining text on the line back to normal `1.0x` scale.
+* **New YACL Configuration Options:** Added toggles for **Render Twemoji & Discord Emojis** and **Emoji Shortcode Autocomplete**.
+
+### Improved
+* **Discord-Style Inline Code Pills:** Inline `` `code` `` now renders inside a dark rounded pill box with a border instead of plain gray text.
+* **Multi-Line Quote & Bullet Wrapping:** Wrapped continuation lines inside `> ` blockquotes and `- ` bullet lists now stay aligned to the right of the marker without clipping.
+
+### Fixed
+* **Combined Markdown & MiniMessage Gradients:** Protected MiniMessage tags (`<gradient:...>`, `<red>`, etc.) before Markdown parsing so bold (`**`), inline code (`` ` ``), dashes, and spaces render cleanly inside gradients.
+
 ## [0.1.3-SNAPSHOT] - 2026-11-29
 
 ### Added
-* **More Support**: **ClientChatPlus** now  supports **1.21.11, 1.21.1, and 1.20.1** as well as supports **Forge (for 1.20.1)**.
+* **More Support**: **ClientChatPlus** now supports **1.21.11, 1.21.1, and 1.20.1** as well as supports **Forge (for 1.20.1)**.
 
 ### Fixed
 * **Fixed Block Quotes (`>`) and Bulletin (`-`)**: They now no longer appear before the player name and appear on the message itself.
@@ -50,7 +65,7 @@ All notable changes to **ClientChatPlus** will be documented in this file.
   * Multi-line chat composition via `Shift + Enter`.
 * **Async Media Cache & Previews:**
   * Inline image rendering and animated GIF playback, including automatic resolution for Google Images, Tenor, and Klipy share URLs.
-  * Compact `` mode with hover preview popups.
+  * Compact `[image]` mode with hover preview popups.
   * Website hover preview cards displaying page title, description, and thumbnail or screenshot.
   * Universal file attachment cards for Discord, GitHub raw, and direct file links, including inline syntax-highlighted code previews and `Copy` buttons for plaintext files.
 * **Three-Tier Video Playback (`.mp4`, `.mov`, `.webm`, `.mkv`):**
