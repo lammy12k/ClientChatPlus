@@ -50,18 +50,41 @@ public class ChatFormattedLine {
         int indent = ((isBullet || isQuote) && !hasSenderPrefix) ? 10 : 0;
         int maxRowWidth = Math.max(20, maxChatWidth - indent);
 
+        float wrapStartX = 0.0f;
+        if ((isBullet || isQuote) && hasSenderPrefix && !spans.isEmpty()) {
+            wrapStartX = font.width(spans.getFirst().content()) * spans.getFirst().scale() + (isBullet ? 8.0f : 7.0f);
+            if (wrapStartX > maxRowWidth * 0.65f) {
+                wrapStartX = 10.0f;
+            }
+        }
+
         VisualRow currentRow = new VisualRow();
         float cursorX = 0.0f;
 
-        for (ScaledSpan span : spans) {
+        for (int sIdx = 0; sIdx < spans.size(); sIdx++) {
+            ScaledSpan span = spans.get(sIdx);
+            if (sIdx == 1 && (isBullet || isQuote) && hasSenderPrefix) {
+                cursorX += (isBullet ? 8.0f : 7.0f);
+            }
+            if (span.emojiUrl != null) {
+                float emojiSize = font.lineHeight * span.scale;
+                if (cursorX + emojiSize > maxRowWidth && !currentRow.pieces.isEmpty()) {
+                    this.visualRows.add(currentRow);
+                    currentRow = new VisualRow();
+                    cursorX = wrapStartX;
+                }
+                currentRow.addEmojiPiece(span.emojiUrl, span.emojiTooltip, cursorX, span.scale, font.lineHeight, lineSpacing);
+                cursorX += emojiSize + 1.0f;
+                continue;
+            }
             if (span.content.getString().isEmpty()) continue;
 
             float remainingWidth = maxRowWidth - cursorX;
             if (remainingWidth < 16.0f && !currentRow.pieces.isEmpty()) {
                 this.visualRows.add(currentRow);
                 currentRow = new VisualRow();
-                cursorX = 0.0f;
-                remainingWidth = maxRowWidth;
+                cursorX = wrapStartX;
+                remainingWidth = maxRowWidth - cursorX;
             }
 
             int availFirstLine = Math.max(12, Mth.floor(remainingWidth / span.scale));
@@ -75,7 +98,7 @@ public class ChatFormattedLine {
             if (firstWidth > remainingWidth + 1.0f && !currentRow.pieces.isEmpty()) {
                 this.visualRows.add(currentRow);
                 currentRow = new VisualRow();
-                cursorX = 0.0f;
+                cursorX = wrapStartX;
             } else {
                 currentRow.addPiece(firstSeq, cursorX, span.scale, font.lineHeight, lineSpacing);
                 cursorX += firstWidth;
@@ -84,10 +107,10 @@ public class ChatFormattedLine {
                 }
                 this.visualRows.add(currentRow);
                 currentRow = new VisualRow();
-                cursorX = 0.0f;
+                cursorX = wrapStartX;
             }
 
-            int fullAvail = Math.max(20, Mth.floor(maxRowWidth / span.scale));
+            int fullAvail = Math.max(20, Mth.floor((maxRowWidth - wrapStartX) / span.scale));
             List<FormattedCharSequence> fullSplit = font.split(span.content, fullAvail);
             int startIndex = (firstWidth <= remainingWidth + 1.0f) ? 1 : 0;
 
@@ -99,7 +122,7 @@ public class ChatFormattedLine {
                 if (i < fullSplit.size() - 1) {
                     this.visualRows.add(currentRow);
                     currentRow = new VisualRow();
-                    cursorX = 0.0f;
+                    cursorX = wrapStartX;
                 }
             }
         }
@@ -115,10 +138,16 @@ public class ChatFormattedLine {
         return totalHeight;
     }
 
-    public record ScaledSpan(Component content, float scale) {
+    public record ScaledSpan(Component content, float scale, String emojiUrl, String emojiTooltip) {
+        public ScaledSpan(Component content, float scale) {
+            this(content, scale, null, null);
+        }
     }
 
-    public record PositionedPiece(FormattedCharSequence seq, float offsetX, float scale) {
+    public record PositionedPiece(FormattedCharSequence seq, float offsetX, float scale, String emojiUrl, String emojiTooltip) {
+        public PositionedPiece(FormattedCharSequence seq, float offsetX, float scale) {
+            this(seq, offsetX, scale, null, null);
+        }
     }
 
     public static class VisualRow {
@@ -127,6 +156,14 @@ public class ChatFormattedLine {
 
         public void addPiece(FormattedCharSequence seq, float offsetX, float scale, int fontLineHeight, int lineSpacing) {
             pieces.add(new PositionedPiece(seq, offsetX, scale));
+            int pieceHeight = Mth.ceil((fontLineHeight + lineSpacing) * scale);
+            if (pieceHeight > this.height) {
+                this.height = pieceHeight;
+            }
+        }
+
+        public void addEmojiPiece(String emojiUrl, String emojiTooltip, float offsetX, float scale, int fontLineHeight, int lineSpacing) {
+            pieces.add(new PositionedPiece(null, offsetX, scale, emojiUrl, emojiTooltip));
             int pieceHeight = Mth.ceil((fontLineHeight + lineSpacing) * scale);
             if (pieceHeight > this.height) {
                 this.height = pieceHeight;

@@ -43,9 +43,45 @@ public abstract class ChatScreenMixin extends Screen {
         }
     }
 
+    @Unique
+    private void clientchatplus$updateEmojiAutocomplete() {
+        if (this.input == null || !com.kyfstore.ClientChatPlus.config.ChatConfig.get().emojiAutocomplete) {
+            CustomChatRenderer.clearEmojiAutocomplete();
+            return;
+        }
+        String val = this.input.getValue();
+        int cursor = Math.min(this.input.getCursorPosition(), val.length());
+        String beforeCursor = val.substring(0, cursor);
+        int colonIdx = beforeCursor.lastIndexOf(':');
+        if (colonIdx >= 0 && (colonIdx == 0 || Character.isWhitespace(beforeCursor.charAt(colonIdx - 1)))) {
+            String token = beforeCursor.substring(colonIdx + 1);
+            if (token.length() >= 2 && token.matches("[a-zA-Z0-9_+-]+")) {
+                java.util.List<com.kyfstore.ClientChatPlus.chat.TwemojiManager.EmojiSuggestion> matches =
+                        com.kyfstore.ClientChatPlus.chat.TwemojiManager.searchShortcodes(token);
+                if (!matches.isEmpty()) {
+                    final int replaceStart = colonIdx;
+                    final int replaceEnd = cursor;
+                    CustomChatRenderer.setEmojiAutocomplete(matches, chosenShortcode -> {
+                        if (this.input == null) return;
+                        String cur = this.input.getValue();
+                        int safeStart = Math.min(replaceStart, cur.length());
+                        int safeEnd = Math.min(replaceEnd, cur.length());
+                        String updated = cur.substring(0, safeStart) + chosenShortcode + " " + cur.substring(safeEnd);
+                        this.input.setValue(updated);
+                        this.input.moveCursorTo(safeStart + chosenShortcode.length() + 1, false);
+                        CustomChatRenderer.clearEmojiAutocomplete();
+                    });
+                    return;
+                }
+            }
+        }
+        CustomChatRenderer.clearEmojiAutocomplete();
+    }
+
     @Inject(method = "init", at = @At("TAIL"))
     private void onInit(CallbackInfo ci) {
         CustomChatRenderer.setChatInputHandler(this::clientchatplus$handleInsertOrSend);
+        CustomChatRenderer.clearEmojiAutocomplete();
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
@@ -113,6 +149,26 @@ public abstract class ChatScreenMixin extends Screen {
             return;
         }
 
+        if (CustomChatRenderer.isEmojiAutocompleteOpen()) {
+            if (key == InputConstants.KEY_ESCAPE) {
+                CustomChatRenderer.clearEmojiAutocomplete();
+                cir.setReturnValue(true);
+                return;
+            } else if (key == InputConstants.KEY_UP) {
+                CustomChatRenderer.moveEmojiSelection(-1);
+                cir.setReturnValue(true);
+                return;
+            } else if (key == InputConstants.KEY_DOWN) {
+                CustomChatRenderer.moveEmojiSelection(1);
+                cir.setReturnValue(true);
+                return;
+            } else if (key == InputConstants.KEY_TAB || key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) {
+                CustomChatRenderer.acceptSelectedEmoji();
+                cir.setReturnValue(true);
+                return;
+            }
+        }
+
         if ((key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) && this.input != null) {
             if (Screen.hasShiftDown()) {
                 this.input.setMaxLength(2048);
@@ -153,6 +209,16 @@ public abstract class ChatScreenMixin extends Screen {
             return true;
         }
         return super.charTyped(codePoint, modifiers);
+    }
+
+    @Inject(method = "keyPressed", at = @At("TAIL"))
+    private void onKeyPressedTail(int key, int scanCode, int modifiers, CallbackInfoReturnable<Boolean> cir) {
+        clientchatplus$updateEmojiAutocomplete();
+    }
+
+    @Inject(method = "charTyped", at = @At("TAIL"))
+    private void onCharTypedTail(char codePoint, int modifiers, CallbackInfoReturnable<Boolean> cir) {
+        clientchatplus$updateEmojiAutocomplete();
     }
 
     @Inject(method = "removed", at = @At("HEAD"))
