@@ -33,6 +33,8 @@ public class ChatConfig {
     public boolean autoSendUploadedUrl = false;
     public String tenorApiKey = "LIVDSRZULELA";
     public String klipyApiKey = "";
+    public boolean renderTwemojis = true;
+    public boolean emojiAutocomplete = true;
 
     public enum VideoBackend {
         AUTO,

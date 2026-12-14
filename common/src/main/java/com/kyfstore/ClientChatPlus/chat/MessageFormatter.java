@@ -40,6 +40,8 @@ public class MessageFormatter {
             "html", "css", "xml", "sql", "sh", "bash", "lua", "rust", "rs", "go", "c", "cpp", "cs", "kt", "kotlin", "toml", "md", "text"
     );
 
+    private static final Pattern MINIMESSAGE_TAG_PATTERN = Pattern.compile("<(/?[a-zA-Z0-9_#:.-]+(?::[^<>]*)?)>");
+
     public static void extractMediaAndFormat(RichChatMessage msg) {
         ChatConfig cfg = ChatConfig.get();
         msg.inlineImageUrls.clear();
@@ -292,8 +294,34 @@ public class MessageFormatter {
                         default -> 1.0f;
                     };
                     boolean isMuted = marker.equals("-# ") || isQuote;
-                    StyledLine headingPart = line.slice(bodyStartIdx + markerEnd, plain.length());
-                    spans.add(new ChatFormattedLine.ScaledSpan(formatStyledLine(headingPart, isMuted, cfg), headingScale));
+                    int headingContentStart = bodyStartIdx + markerEnd;
+                    String afterHeadingText = plain.substring(headingContentStart);
+                    int resetIdx = afterHeadingText.indexOf("\\r");
+                    int resetLen = 2;
+                    if (resetIdx < 0) {
+                        resetIdx = afterHeadingText.indexOf('\r');
+                        resetLen = 1;
+                    }
+                    if (resetIdx >= 0) {
+                        int headingEnd = headingContentStart + resetIdx;
+                        if (headingEnd > headingContentStart && plain.charAt(headingEnd - 1) == ' ') {
+                            headingEnd--;
+                        }
+                        StyledLine headingPart = line.slice(headingContentStart, headingEnd);
+                        spans.add(new ChatFormattedLine.ScaledSpan(formatStyledLine(headingPart, isMuted, cfg), headingScale));
+
+                        int afterResetStart = headingContentStart + resetIdx + resetLen;
+                        if (afterResetStart < plain.length() && plain.charAt(afterResetStart) == ' ') {
+                            afterResetStart++;
+                        }
+                        if (afterResetStart < plain.length()) {
+                            StyledLine resetPart = line.slice(afterResetStart, plain.length());
+                            spans.add(new ChatFormattedLine.ScaledSpan(formatStyledLine(resetPart, isQuote, cfg), 1.0f));
+                        }
+                    } else {
+                        StyledLine headingPart = line.slice(headingContentStart, plain.length());
+                        spans.add(new ChatFormattedLine.ScaledSpan(formatStyledLine(headingPart, isMuted, cfg), headingScale));
+                    }
                 } else {
                     StyledLine bodyLine = line.slice(bodyStartIdx, plain.length());
                     spans.add(new ChatFormattedLine.ScaledSpan(formatStyledLine(bodyLine, isQuote, cfg), 1.0f));
@@ -302,21 +330,111 @@ public class MessageFormatter {
                 StyledLine bodyLine = line.slice(bodyStartIdx, plain.length());
                 spans.add(new ChatFormattedLine.ScaledSpan(formatStyledLine(bodyLine, isQuote, cfg), 1.0f));
             }
+            List<ChatFormattedLine.ScaledSpan> finalSpans = cfg.renderTwemojis ? expandEmojisInSpans(spans, contentStart > 0) : spans;
             boolean hasAnyText = false;
-            for (ChatFormattedLine.ScaledSpan s : spans) {
-                if (!s.content().getString().isEmpty()) {
+            for (ChatFormattedLine.ScaledSpan s : finalSpans) {
+                if (s.emojiUrl() != null || !s.content().getString().isEmpty()) {
                     hasAnyText = true;
                     break;
                 }
             }
             if (hasAnyText || result.isEmpty()) {
-                result.add(new ChatFormattedLine(spans, isBullet, isQuote, contentStart > 0));
+                result.add(new ChatFormattedLine(finalSpans, isBullet, isQuote, contentStart > 0));
             }
         }
         if (result.isEmpty()) {
             result.add(new ChatFormattedLine(Component.empty(), 1.0f, false));
         }
         return result;
+    }
+
+    private static List<ChatFormattedLine.ScaledSpan> expandEmojisInSpans(List<ChatFormattedLine.ScaledSpan> spans, boolean hasPrefix) {
+        List<ChatFormattedLine.ScaledSpan> out = new ArrayList<>();
+        for (int i = 0; i < spans.size(); i++) {
+            ChatFormattedLine.ScaledSpan span = spans.get(i);
+            if (span.emojiUrl() != null || (i == 0 && hasPrefix)) {
+                out.add(span);
+                continue;
+            }
+            List<StyledLine> splitLines = splitComponentByNewlines(span.content());
+            if (splitLines.isEmpty()) {
+                out.add(span);
+                continue;
+            }
+            StyledLine sl = splitLines.get(0);
+            MutableComponent textAccum = Component.empty();
+            for (StyledRun run : sl.runs) {
+                String txt = run.text;
+                int pos = 0;
+                Matcher m = TwemojiManager.EMOJI_TOKEN_PATTERN.matcher(txt);
+                while (m.find()) {
+                    if (m.start() > pos) {
+                        appendUnicodeAndText(out, textAccum, txt.substring(pos, m.start()), run.style, span.scale());
+                    }
+                    String customId = m.group(3);
+                    String shortcode = m.group(4);
+                    String emojiUrl = null;
+                    String tooltip = m.group(0);
+                    if (customId != null) {
+                        boolean animated = "a".equals(m.group(1));
+                        emojiUrl = TwemojiManager.getDiscordCustomEmojiUrl(customId, animated);
+                        tooltip = ":" + m.group(2) + ":";
+                    } else if (shortcode != null) {
+                        emojiUrl = TwemojiManager.getUrlForShortcode(shortcode);
+                        tooltip = ":" + shortcode + ":";
+                    }
+                    if (emojiUrl != null) {
+                        if (!textAccum.getString().isEmpty()) {
+                            out.add(new ChatFormattedLine.ScaledSpan(textAccum, span.scale()));
+                            textAccum = Component.empty();
+                        }
+                        MediaCacheManager.get().getOrFetchImage(emojiUrl);
+                        out.add(new ChatFormattedLine.ScaledSpan(Component.empty(), span.scale(), emojiUrl, tooltip));
+                    } else {
+                        textAccum.append(Component.literal(m.group(0)).withStyle(run.style));
+                    }
+                    pos = m.end();
+                }
+                if (pos < txt.length()) {
+                    appendUnicodeAndText(out, textAccum, txt.substring(pos), run.style, span.scale());
+                }
+            }
+            if (!textAccum.getString().isEmpty()) {
+                out.add(new ChatFormattedLine.ScaledSpan(textAccum, span.scale()));
+            }
+        }
+        return out;
+    }
+
+    private static void appendUnicodeAndText(List<ChatFormattedLine.ScaledSpan> out, MutableComponent textAccum, String segment, Style style, float scale) {
+        int i = 0;
+        int textStart = 0;
+        while (i < segment.length()) {
+            int cp = segment.codePointAt(i);
+            int charCount = Character.charCount(cp);
+            String uniUrl = TwemojiManager.getUrlForCodepoint(cp);
+            if (uniUrl != null) {
+                if (i > textStart) {
+                    textAccum.append(Component.literal(segment.substring(textStart, i)).withStyle(style));
+                }
+                if (!textAccum.getString().isEmpty()) {
+                    out.add(new ChatFormattedLine.ScaledSpan(textAccum.copy(), scale));
+                    textAccum.getSiblings().clear();
+                }
+                MediaCacheManager.get().getOrFetchImage(uniUrl);
+                out.add(new ChatFormattedLine.ScaledSpan(Component.empty(), scale, uniUrl, segment.substring(i, i + charCount)));
+                i += charCount;
+                if (i < segment.length() && segment.codePointAt(i) == 0xFE0F) {
+                    i++;
+                }
+                textStart = i;
+            } else {
+                i += charCount;
+            }
+        }
+        if (textStart < segment.length()) {
+            textAccum.append(Component.literal(segment.substring(textStart)).withStyle(style));
+        }
     }
 
     private static Component formatStyledLine(StyledLine slice, boolean isSubtext, ChatConfig cfg) {
@@ -364,23 +482,68 @@ public class MessageFormatter {
 
     private static Component formatSegment(String text, Style baseStyle, ChatConfig cfg) {
         if (text.isEmpty()) return Component.empty();
-        if (cfg.enableMiniMessage && text.contains("<") && text.contains(">")) {
-            net.kyori.adventure.text.Component advComp = MINI_MESSAGE.deserialize(text);
-            return convertAdventureToMinecraft(advComp, baseStyle, cfg.enableMarkdown);
+        boolean hasMiniMessage = cfg.enableMiniMessage && text.contains("<") && text.contains(">");
+        if (cfg.enableMarkdown && hasMiniMessage) {
+            List<String> savedTags = new ArrayList<>();
+            Matcher tagMatcher = MINIMESSAGE_TAG_PATTERN.matcher(text);
+            StringBuilder masked = new StringBuilder();
+            while (tagMatcher.find()) {
+                int idx = savedTags.size();
+                savedTags.add(tagMatcher.group(0));
+                tagMatcher.appendReplacement(masked, "\uE010" + idx + "\uE011");
+            }
+            tagMatcher.appendTail(masked);
+            Component md = parseMarkdownText(masked.toString(), baseStyle);
+            return applyMiniMessageToComponent(md, savedTags, baseStyle);
         }
         if (cfg.enableMarkdown) {
             return parseMarkdownText(text, baseStyle);
+        }
+        if (hasMiniMessage) {
+            net.kyori.adventure.text.Component advComp = MINI_MESSAGE.deserialize(text);
+            return convertAdventureToMinecraft(advComp, baseStyle);
         }
         MutableComponent out = Component.empty();
         appendAutoLinkedText(out, text, baseStyle);
         return out;
     }
 
-    private static Component convertAdventureToMinecraft(net.kyori.adventure.text.Component adv, Style parentStyle, boolean applyMarkdown) {
+    private static Component applyMiniMessageToComponent(Component mdRoot, List<String> savedTags, Style baseStyle) {
+        List<StyledLine> lines = splitComponentByNewlines(mdRoot);
+        if (lines.isEmpty()) return mdRoot;
+        StringBuilder mmBuilder = new StringBuilder();
+        for (StyledRun run : lines.get(0).runs) {
+            String chunk = run.text;
+            for (int i = 0; i < savedTags.size(); i++) {
+                chunk = chunk.replace("\uE010" + i + "\uE011", savedTags.get(i));
+            }
+            boolean isInlineCode = "clientchatplus:inline_code".equals(run.style.getInsertion());
+            if (isInlineCode) {
+                mmBuilder.append("<insert:'clientchatplus:inline_code'>").append(chunk).append("</insert>");
+                continue;
+            }
+            if (run.style.isBold()) mmBuilder.append("<b>");
+            if (run.style.isItalic()) mmBuilder.append("<i>");
+            if (run.style.isUnderlined()) mmBuilder.append("<u>");
+            if (run.style.isStrikethrough()) mmBuilder.append("<st>");
+            mmBuilder.append(chunk);
+            if (run.style.isStrikethrough()) mmBuilder.append("</st>");
+            if (run.style.isUnderlined()) mmBuilder.append("</u>");
+            if (run.style.isItalic()) mmBuilder.append("</i>");
+            if (run.style.isBold()) mmBuilder.append("</b>");
+        }
+        net.kyori.adventure.text.Component advComp = MINI_MESSAGE.deserialize(mmBuilder.toString());
+        return convertAdventureToMinecraft(advComp, baseStyle);
+    }
+
+    private static Component convertAdventureToMinecraft(net.kyori.adventure.text.Component adv, Style parentStyle) {
         Style currentStyle = parentStyle;
         TextColor color = adv.color();
         if (color != null) {
             currentStyle = currentStyle.withColor(color.value());
+        }
+        if (adv.insertion() != null) {
+            currentStyle = currentStyle.withInsertion(adv.insertion());
         }
         if (adv.hasDecoration(TextDecoration.BOLD)) currentStyle = currentStyle.withBold(true);
         if (adv.hasDecoration(TextDecoration.ITALIC)) currentStyle = currentStyle.withItalic(true);
@@ -391,15 +554,11 @@ public class MessageFormatter {
         if (adv instanceof net.kyori.adventure.text.TextComponent textComp) {
             String content = textComp.content();
             if (!content.isEmpty()) {
-                if (applyMarkdown) {
-                    out.append(parseMarkdownText(content, currentStyle));
-                } else {
-                    appendAutoLinkedText(out, content, currentStyle);
-                }
+                appendAutoLinkedText(out, content, currentStyle);
             }
         }
         for (net.kyori.adventure.text.Component child : adv.children()) {
-            out.append(convertAdventureToMinecraft(child, currentStyle, applyMarkdown));
+            out.append(convertAdventureToMinecraft(child, currentStyle));
         }
         return out;
     }
@@ -488,7 +647,7 @@ public class MessageFormatter {
 
             @Override
             public void visit(Code code) {
-                Style codeStyle = current.withColor(0xD4D4D4);
+                Style codeStyle = current.withColor(0xE6EDF3).withInsertion("clientchatplus:inline_code");
                 result.append(Component.literal(" " + code.getLiteral() + " ").withStyle(codeStyle));
             }
 
