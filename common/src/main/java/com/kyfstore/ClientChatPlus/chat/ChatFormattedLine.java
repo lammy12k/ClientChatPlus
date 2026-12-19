@@ -168,7 +168,7 @@ public class ChatFormattedLine {
         net.minecraft.network.chat.MutableComponent out = Component.empty();
         final int[] remaining = {skipCodePoints};
         final boolean[] skipLeadingSpace = {true};
-        root.visitWithoutResult((style, text) -> {
+        root.visit((style, text) -> {
             int i = 0;
             while (i < text.length() && remaining[0] > 0) {
                 int cp = text.codePointAt(i);
