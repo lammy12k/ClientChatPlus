@@ -9,7 +9,7 @@ allprojects {
     apply(plugin = "idea")
 
     group = "com.kyfstore.ClientChatPlus"
-    version = "0.1.4-SNAPSHOT"
+    version = "0.1.5-SNAPSHOT"
 
     repositories {
         mavenCentral()
@@ -117,7 +117,7 @@ subprojects {
         metadataProperties["mod_name"] = "ClientChatPlus"
         metadataProperties["mod_group_id"] = "com.kyfstore.ClientChatPlus"
         metadataProperties["mod_description"] =
-            "A modern, Discord-inspired chat overhaul for Minecraft 26.3 (Fabric & NeoForge in one JAR). Features smooth slide animations, Markdown & MiniMessage, syntax-highlighted codeblocks, inline images, animated GIFs, website hover cards, file previews, VLC/WaterMedia video playback, live search, and bookmarks."
+            "A modern, Discord-inspired chat overhaul for Minecraft 1.21.1. Features smooth slide animations, Markdown & MiniMessage, syntax-highlighted codeblocks, inline images, animated GIFs, website hover cards, file previews, VLC/WaterMedia video playback, live search, and bookmarks."
 
         inputs.properties(metadataProperties)
 
