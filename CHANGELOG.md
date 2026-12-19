@@ -2,6 +2,12 @@
 
 All notable changes to **ClientChatPlus** will be documented in this file.
 
+## [0.1.5-SNAPSHOT] - 2026-12-19
+
+### Fixed
+* **Missing Spaces in Sender Prefixes & Styled Runs:** Preserved leading and trailing whitespace around Markdown-parsed text runs and broadened sender prefix matching so multi-word rank/name prefixes (such as `Test ARP603 » Hello!`) retain all spaces identically to vanilla chat.
+* **Dropped Characters on Multi-Span Line Wrapping:** Sliced remainder text directly by consumed codepoints instead of re-splitting from index zero when a span wraps across lines after a non-zero horizontal offset, preventing long messages from clipping on the right edge.
+
 ## [0.1.4-SNAPSHOT] - 2026-12-13
 
 ### Added

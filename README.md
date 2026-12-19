@@ -11,8 +11,10 @@
 - **Infinite Scrollback & Unread Indicator:** Scroll freely through chat history; a `↓ New Messages` jump pill tracks incoming messages while scrolled up.
 - **Customizable Scale, Offset & Fade Duration:** Adjust chat scale, X/Y screen margins, line spacing, message spacing, and idle fade-out duration.
 
-### Rich Text, Mentions & DiscordSRV Support
-- **Full Markdown & MiniMessage:** Supports standard Markdown headings, blockquotes, lists, styling, inline code, links, and optional Kyori Adventure MiniMessage tags.
+### Rich Text, Emojis & DiscordSRV Support
+- **Full Markdown & MiniMessage:** Supports standard Markdown headings (with inline `\r` scale reset), blockquotes, lists, styling, Discord-style inline code pills, links, and optional Kyori Adventure MiniMessage tags (including combined Markdown inside gradients).
+- **Twemoji & Discord Custom Emojis:** Renders `:shortcodes:` (`:fire:`, `:+1:`, `:v:`), raw Unicode emojis, and Discord custom emojis (`<:name:id>` and `<a:name:id>`) inline with hover tooltips.
+- **Inline `:shortcode` Autocomplete:** Typing `:` followed by 2+ characters opens a live Twemoji suggestion popup above the chat bar with `Up`/`Down`, `Tab`, `Enter`, and click completion.
 - **@Mention Highlighting & Pings:** Highlights username, `@everyone`, or `@here` mentions with an amber tint, accent bar, and optional ping sound.
 - **Syntax-Highlighted Codeblocks:** Renders fenced codeblocks with language headers and a `Copy` button, including automatic merging for multi-line **DiscordSRV** bridged codeblocks.
 - **Multi-Line Chat Input:** Press `Shift + Enter` to compose multi-line messages.

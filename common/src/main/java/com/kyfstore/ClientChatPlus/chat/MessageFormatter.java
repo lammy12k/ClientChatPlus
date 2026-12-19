@@ -30,7 +30,7 @@ public class MessageFormatter {
             .tags(TagResolver.standard())
             .build();
     private static final Pattern UNDERLINE_PRE_PATTERN = Pattern.compile("(?<!\\\\)__(.+?)(?<!\\\\)__");
-    private static final Pattern SENDER_PREFIX_PATTERN = Pattern.compile("^(<[^>]+>\\s+|\\[[^\\]]+\\]\\s*[^:»>]+(?:>>|:|»)\\s+|[^:<>\\s]{1,24}:\\s+)");
+    private static final Pattern SENDER_PREFIX_PATTERN = Pattern.compile("^(<[^>]+>\\s+|\\[[^\\]]+\\]\\s*[^:»>]+(?:>>|:|»)\\s+|[^:<>\\n]{1,32}(?:>>|:|»)\\s+)");
     private static final Pattern INLINE_HEADING_PATTERN = Pattern.compile("(?:^|(?<=\\s))(### |## |# |-# )");
     private static final Pattern URL_PATTERN = Pattern.compile("(https?://[^\\s<>\"\\)\\]]+)");
     private static final Pattern CODE_BLOCK_PATTERN = Pattern.compile("```([a-zA-Z0-9_-]*)\\s*\\n?([\\s\\S]*?)```");
@@ -564,9 +564,24 @@ public class MessageFormatter {
     }
 
     private static Component parseMarkdownText(String text, Style baseStyle) {
-        String preprocessed = UNDERLINE_PRE_PATTERN.matcher(text).replaceAll("\uE000$1\uE001");
+        int leadSpaces = 0;
+        while (leadSpaces < text.length() && text.charAt(leadSpaces) == ' ') {
+            leadSpaces++;
+        }
+        if (leadSpaces == text.length()) {
+            return Component.literal(text).withStyle(baseStyle);
+        }
+        int trailSpaces = 0;
+        while (trailSpaces < text.length() - leadSpaces && text.charAt(text.length() - 1 - trailSpaces) == ' ') {
+            trailSpaces++;
+        }
+        String coreText = text.substring(leadSpaces, text.length() - trailSpaces);
+        String preprocessed = UNDERLINE_PRE_PATTERN.matcher(coreText).replaceAll("\uE000$1\uE001");
         Node document = MARKDOWN_PARSER.parse(preprocessed);
         MutableComponent result = Component.empty();
+        if (leadSpaces > 0) {
+            result.append(Component.literal(" ".repeat(leadSpaces)).withStyle(baseStyle));
+        }
         ChatConfig cfg = ChatConfig.get();
         document.accept(new AbstractVisitor() {
             Style current = baseStyle;
@@ -668,6 +683,10 @@ public class MessageFormatter {
                 result.append(Component.literal(" ").withStyle(current));
             }
         });
+
+        if (trailSpaces > 0) {
+            result.append(Component.literal(" ".repeat(trailSpaces)).withStyle(baseStyle));
+        }
         return result;
     }
 
