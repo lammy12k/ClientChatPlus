@@ -99,30 +99,47 @@ public class ChatFormattedLine {
                 this.visualRows.add(currentRow);
                 currentRow = new VisualRow();
                 cursorX = wrapStartX;
-            } else {
-                currentRow.addPiece(firstSeq, cursorX, span.scale, font.lineHeight, lineSpacing);
-                cursorX += firstWidth;
-                if (firstSplit.size() == 1) {
-                    continue;
+                int fullAvail = Math.max(20, Mth.floor((maxRowWidth - wrapStartX) / span.scale));
+                List<FormattedCharSequence> fullSplit = font.split(span.content, fullAvail);
+                for (int i = 0; i < fullSplit.size(); i++) {
+                    FormattedCharSequence seq = fullSplit.get(i);
+                    float w = font.width(seq) * span.scale;
+                    currentRow.addPiece(seq, cursorX, span.scale, font.lineHeight, lineSpacing);
+                    cursorX += w;
+                    if (i < fullSplit.size() - 1) {
+                        this.visualRows.add(currentRow);
+                        currentRow = new VisualRow();
+                        cursorX = wrapStartX;
+                    }
                 }
-                this.visualRows.add(currentRow);
-                currentRow = new VisualRow();
-                cursorX = wrapStartX;
+                continue;
             }
 
-            int fullAvail = Math.max(20, Mth.floor((maxRowWidth - wrapStartX) / span.scale));
-            List<FormattedCharSequence> fullSplit = font.split(span.content, fullAvail);
-            int startIndex = (firstWidth <= remainingWidth + 1.0f) ? 1 : 0;
+            currentRow.addPiece(firstSeq, cursorX, span.scale, font.lineHeight, lineSpacing);
+            cursorX += firstWidth;
+            if (firstSplit.size() == 1) {
+                continue;
+            }
 
-            for (int i = startIndex; i < fullSplit.size(); i++) {
-                FormattedCharSequence seq = fullSplit.get(i);
-                float w = font.width(seq) * span.scale;
-                currentRow.addPiece(seq, cursorX, span.scale, font.lineHeight, lineSpacing);
-                cursorX += w;
-                if (i < fullSplit.size() - 1) {
-                    this.visualRows.add(currentRow);
-                    currentRow = new VisualRow();
-                    cursorX = wrapStartX;
+            this.visualRows.add(currentRow);
+            currentRow = new VisualRow();
+            cursorX = wrapStartX;
+
+            int consumedChars = countCharSequenceCodePoints(firstSeq);
+            Component remainder = sliceComponentFromCodePoint(span.content, consumedChars);
+            if (!remainder.getString().isEmpty()) {
+                int fullAvail = Math.max(20, Mth.floor((maxRowWidth - wrapStartX) / span.scale));
+                List<FormattedCharSequence> remSplit = font.split(remainder, fullAvail);
+                for (int i = 0; i < remSplit.size(); i++) {
+                    FormattedCharSequence seq = remSplit.get(i);
+                    float w = font.width(seq) * span.scale;
+                    currentRow.addPiece(seq, cursorX, span.scale, font.lineHeight, lineSpacing);
+                    cursorX += w;
+                    if (i < remSplit.size() - 1) {
+                        this.visualRows.add(currentRow);
+                        currentRow = new VisualRow();
+                        cursorX = wrapStartX;
+                    }
                 }
             }
         }
@@ -136,6 +153,41 @@ public class ChatFormattedLine {
             totalHeight += row.height;
         }
         return totalHeight;
+    }
+
+    private static int countCharSequenceCodePoints(FormattedCharSequence seq) {
+        final int[] count = {0};
+        seq.accept((index, style, codePoint) -> {
+            count[0]++;
+            return true;
+        });
+        return count[0];
+    }
+
+    private static Component sliceComponentFromCodePoint(Component root, int skipCodePoints) {
+        net.minecraft.network.chat.MutableComponent out = Component.empty();
+        final int[] remaining = {skipCodePoints};
+        final boolean[] skipLeadingSpace = {true};
+        root.visitWithoutResult((style, text) -> {
+            int i = 0;
+            while (i < text.length() && remaining[0] > 0) {
+                int cp = text.codePointAt(i);
+                i += Character.charCount(cp);
+                remaining[0]--;
+            }
+            if (i < text.length()) {
+                String rest = text.substring(i);
+                if (skipLeadingSpace[0] && rest.startsWith(" ")) {
+                    rest = rest.substring(1);
+                }
+                if (!rest.isEmpty()) {
+                    skipLeadingSpace[0] = false;
+                    out.append(Component.literal(rest).withStyle(style));
+                }
+            }
+            return java.util.Optional.empty();
+        }, net.minecraft.network.chat.Style.EMPTY);
+        return out;
     }
 
     public record ScaledSpan(Component content, float scale, String emojiUrl, String emojiTooltip) {
