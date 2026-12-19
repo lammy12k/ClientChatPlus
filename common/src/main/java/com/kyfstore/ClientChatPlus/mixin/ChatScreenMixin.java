@@ -214,16 +214,12 @@ public abstract class ChatScreenMixin extends Screen {
             }
             return true;
         }
+        clientchatplus$updateEmojiAutocomplete();
         return super.charTyped(event);
     }
 
     @Inject(method = "keyPressed", at = @At("TAIL"))
     private void onKeyPressedTail(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
-        clientchatplus$updateEmojiAutocomplete();
-    }
-
-    @Inject(method = "charTyped", at = @At("TAIL"))
-    private void onCharTypedTail(CharacterEvent event, CallbackInfoReturnable<Boolean> cir) {
         clientchatplus$updateEmojiAutocomplete();
     }
 
