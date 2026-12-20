@@ -396,16 +396,28 @@ public class MediaCacheManager {
             HttpRequest req = HttpRequest.newBuilder(URI.create(url))
                     .GET()
                     .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
-                    .header("Accept", "image/webp,image/apng,image/png,image/jpeg,image/gif,image/,/*;q=0.8")
+                    .header("Accept", "image/gif,image/png,image/jpeg,image/bmp,*/*;q=0.8")
                     .timeout(Duration.ofSeconds(12))
                     .build();
             HttpResponse<byte[]> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofByteArray());
+            if ((resp.statusCode() < 200 || resp.statusCode() >= 300) && url.contains("://cdn.discordapp.com/")) {
+                String mediaFallback = url.replace("://cdn.discordapp.com/", "://media.discordapp.net/");
+                HttpRequest fallbackReq = HttpRequest.newBuilder(URI.create(mediaFallback))
+                        .GET()
+                        .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+                        .header("Accept", "image/gif,image/png,image/jpeg,image/bmp,*/*;q=0.8")
+                        .timeout(Duration.ofSeconds(12))
+                        .build();
+                resp = httpClient.send(fallbackReq, HttpResponse.BodyHandlers.ofByteArray());
+            }
             if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
+                System.out.println("[ClientChatPlus] WARN: Image HTTP " + resp.statusCode() + " for " + url);
                 entry.failed = true;
                 return;
             }
             byte[] data = resp.body();
             if (data == null || data.length == 0 || data.length > MAX_BYTES) {
+                System.out.println("[ClientChatPlus] WARN: Empty/oversized image (" + (data == null ? 0 : data.length) + " bytes) for " + url);
                 entry.failed = true;
                 return;
             }
@@ -472,8 +484,8 @@ public class MediaCacheManager {
                 reader.dispose();
                 return null;
             }
-            int canvasW = reader.getWidth(0);
-            int canvasH = reader.getHeight(0);
+            int canvasW = Math.max(1, reader.getWidth(0));
+            int canvasH = Math.max(1, reader.getHeight(0));
             BufferedImage canvas = new BufferedImage(canvasW, canvasH, BufferedImage.TYPE_INT_ARGB);
             Graphics2D g = canvas.createGraphics();
             List<DecodedGifFrame> result = new ArrayList<>();
@@ -484,20 +496,27 @@ public class MediaCacheManager {
                 int top = 0;
                 int delayMs = 80;
                 String disposal = "none";
-                Node root = meta.getAsTree("javax_imageio_gif_image_1.0");
-                NodeList children = root.getChildNodes();
-                for (int c = 0; c < children.getLength(); c++) {
-                    Node node = children.item(c);
-                    if ("ImageDescriptor".equals(node.getNodeName())) {
+                if (meta != null) {
+                    Node root = meta.getAsTree("javax_imageio_gif_image_1.0");
+                    NodeList children = root.getChildNodes();
+                    for (int c = 0; c < children.getLength(); c++) {
+                        Node node = children.item(c);
                         NamedNodeMap attrs = node.getAttributes();
-                        left = Integer.parseInt(attrs.getNamedItem("imageLeftPosition").getNodeValue());
-                        top = Integer.parseInt(attrs.getNamedItem("imageTopPosition").getNodeValue());
-                    } else if ("GraphicControlExtension".equals(node.getNodeName())) {
-                        NamedNodeMap attrs = node.getAttributes();
-                        int delayCs = Integer.parseInt(attrs.getNamedItem("delayTime").getNodeValue());
-                        delayMs = Math.max(20, delayCs * 10);
-                        Node dispNode = attrs.getNamedItem("disposalMethod");
-                        if (dispNode != null) disposal = dispNode.getNodeValue();
+                        if (attrs == null) continue;
+                        if ("ImageDescriptor".equals(node.getNodeName())) {
+                            Node leftNode = attrs.getNamedItem("imageLeftPosition");
+                            Node topNode = attrs.getNamedItem("imageTopPosition");
+                            if (leftNode != null) left = Integer.parseInt(leftNode.getNodeValue());
+                            if (topNode != null) top = Integer.parseInt(topNode.getNodeValue());
+                        } else if ("GraphicControlExtension".equals(node.getNodeName())) {
+                            Node delayNode = attrs.getNamedItem("delayTime");
+                            if (delayNode != null) {
+                                int delayCs = Integer.parseInt(delayNode.getNodeValue());
+                                delayMs = Math.max(20, delayCs * 10);
+                            }
+                            Node dispNode = attrs.getNamedItem("disposalMethod");
+                            if (dispNode != null) disposal = dispNode.getNodeValue();
+                        }
                     }
                 }
                 g.drawImage(rawFrame, left, top, null);

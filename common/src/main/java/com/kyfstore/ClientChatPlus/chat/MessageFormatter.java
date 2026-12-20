@@ -31,7 +31,7 @@ public class MessageFormatter {
             .tags(TagResolver.standard())
             .build();
     private static final Pattern UNDERLINE_PRE_PATTERN = Pattern.compile("(?<!\\\\)__(.+?)(?<!\\\\)__");
-    private static final Pattern SENDER_PREFIX_PATTERN = Pattern.compile("^(<[^>]+>\\s+|\\[[^\\]]+\\]\\s*[^:»>]+(?:>>|:|»)\\s+|[^:<>\\n]{1,32}(?:>>|:|»)\\s+)");
+    private static final Pattern SENDER_PREFIX_PATTERN = Pattern.compile("^(<[^>]+>\\s+|(?:\\[[^\\]]+\\]\\s*)+<[^>]+>\\s+|\\[[^\\]]+\\]\\s*[^:»>]+(?:>>|:|»)\\s+|[^:<>\\n]{1,32}(?:>>|:|»)\\s+)");
     private static final Pattern INLINE_HEADING_PATTERN = Pattern.compile("(?:^|(?<=\\s))(### |## |# |-# )");
     private static final Pattern URL_PATTERN = Pattern.compile("(https?://[^\\s<>\"\\)\\]]+)");
     private static final Pattern CODE_BLOCK_PATTERN = Pattern.compile("```([a-zA-Z0-9_-]*)\\s*\\n?([\\s\\S]*?)```");
@@ -61,9 +61,14 @@ public class MessageFormatter {
         msg.senderName = extractSenderName(msg.rawText);
         msg.isMention = cfg.highlightMentions && checkMention(msg.rawText, msg.senderName);
 
+        java.util.LinkedHashSet<String> detectedUrls = new java.util.LinkedHashSet<>();
         Matcher m = URL_PATTERN.matcher(msg.rawText);
         while (m.find()) {
-            String url = m.group(1);
+            detectedUrls.add(m.group(1));
+        }
+        collectClickEventUrls(msg.originalComponent, detectedUrls);
+
+        for (String url : detectedUrls) {
             if (cfg.renderImages && MediaCacheManager.isImageUrl(url)) {
                 if (cfg.inlineImages) {
                     if (!msg.inlineImageUrls.contains(url)) {
@@ -144,7 +149,7 @@ public class MessageFormatter {
                 }
             }
 
-            if (promotedRanges.isEmpty()) {
+            if (promotedRanges.isEmpty() && detectedUrls.isEmpty()) {
                 String bodyAfterPrefix = msg.rawText;
                 int bodyOffset = 0;
                 Matcher prefixMatcher = SENDER_PREFIX_PATTERN.matcher(msg.rawText);
@@ -169,6 +174,18 @@ public class MessageFormatter {
         }
 
         msg.formattedLines = parse(msg.originalComponent, promotedRanges);
+    }
+
+    private static void collectClickEventUrls(Component root, java.util.Set<String> outUrls) {
+        root.visit((style, string) -> {
+            if (style.getClickEvent() instanceof ClickEvent.OpenUrl(URI uri)) {
+                String url = uri.toString();
+                if (url.startsWith("http://") || url.startsWith("https://")) {
+                    outUrls.add(url);
+                }
+            }
+            return Optional.empty();
+        }, Optional.empty(), Style.EMPTY);
     }
 
     static String detectLanguage(String code) {
@@ -501,8 +518,11 @@ public class MessageFormatter {
             return parseMarkdownText(text, baseStyle);
         }
         if (hasMiniMessage) {
-            net.kyori.adventure.text.Component advComp = MINI_MESSAGE.deserialize(text);
-            return convertAdventureToMinecraft(advComp, baseStyle);
+            try {
+                net.kyori.adventure.text.Component advComp = MINI_MESSAGE.deserialize(convertLegacyCodesForMiniMessage(text));
+                return convertAdventureToMinecraft(advComp, baseStyle);
+            } catch (Throwable ignored) {
+            }
         }
         MutableComponent out = Component.empty();
         appendAutoLinkedText(out, text, baseStyle);
@@ -518,6 +538,7 @@ public class MessageFormatter {
             for (int i = 0; i < savedTags.size(); i++) {
                 chunk = chunk.replace("\uE010" + i + "\uE011", savedTags.get(i));
             }
+            chunk = convertLegacyCodesForMiniMessage(chunk);
             boolean isInlineCode = "clientchatplus:inline_code".equals(run.style.getInsertion());
             if (isInlineCode) {
                 mmBuilder.append("<insert:'clientchatplus:inline_code'>").append(chunk).append("</insert>");
@@ -533,8 +554,65 @@ public class MessageFormatter {
             if (run.style.isItalic()) mmBuilder.append("</i>");
             if (run.style.isBold()) mmBuilder.append("</b>");
         }
-        net.kyori.adventure.text.Component advComp = MINI_MESSAGE.deserialize(mmBuilder.toString());
-        return convertAdventureToMinecraft(advComp, baseStyle);
+        try {
+            net.kyori.adventure.text.Component advComp = MINI_MESSAGE.deserialize(mmBuilder.toString());
+            return convertAdventureToMinecraft(advComp, baseStyle);
+        } catch (Throwable ignored) {
+            MutableComponent fallback = Component.empty();
+            for (StyledRun run : lines.getFirst().runs) {
+                String chunk = run.text;
+                for (int i = 0; i < savedTags.size(); i++) {
+                    chunk = chunk.replace("\uE010" + i + "\uE011", savedTags.get(i));
+                }
+                fallback.append(Component.literal(chunk).withStyle(run.style));
+            }
+            return fallback;
+        }
+    }
+
+    private static String convertLegacyCodesForMiniMessage(String input) {
+        if (input.indexOf('§') < 0) return input;
+        StringBuilder out = new StringBuilder(input.length() + 16);
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+            if (c == '§' && i + 1 < input.length()) {
+                char code = Character.toLowerCase(input.charAt(i + 1));
+                String tag = switch (code) {
+                    case '0' -> "<black>";
+                    case '1' -> "<dark_blue>";
+                    case '2' -> "<dark_green>";
+                    case '3' -> "<dark_aqua>";
+                    case '4' -> "<dark_red>";
+                    case '5' -> "<dark_purple>";
+                    case '6' -> "<gold>";
+                    case '7' -> "<gray>";
+                    case '8' -> "<dark_gray>";
+                    case '9' -> "<blue>";
+                    case 'a' -> "<green>";
+                    case 'b' -> "<aqua>";
+                    case 'c' -> "<red>";
+                    case 'd' -> "<light_purple>";
+                    case 'e' -> "<yellow>";
+                    case 'f' -> "<white>";
+                    case 'k' -> "<obf>";
+                    case 'l' -> "<b>";
+                    case 'm' -> "<st>";
+                    case 'n' -> "<u>";
+                    case 'o' -> "<i>";
+                    case 'r' -> "<reset>";
+                    default -> null;
+                };
+                if (tag != null) {
+                    out.append(tag);
+                    i++;
+                    continue;
+                }
+            }
+            if (c != '§') {
+                out.append(c);
+            }
+        }
+        return out.toString();
     }
 
     private static Component convertAdventureToMinecraft(net.kyori.adventure.text.Component adv, Style parentStyle) {
@@ -578,6 +656,7 @@ public class MessageFormatter {
         }
         String coreText = text.substring(leadSpaces, text.length() - trailSpaces);
         String preprocessed = UNDERLINE_PRE_PATTERN.matcher(coreText).replaceAll("\uE000$1\uE001");
+        preprocessed = preprocessed.replace("<", "\\<");
         Node document = MARKDOWN_PARSER.parse(preprocessed);
         MutableComponent result = Component.empty();
         if (leadSpaces > 0) {
@@ -759,7 +838,14 @@ public class MessageFormatter {
     private static List<StyledLine> splitComponentByNewlines(Component root) {
         List<StyledLine> lines = new ArrayList<>();
         StyledLine[] current = new StyledLine[]{new StyledLine()};
+        Style[] carryLegacyStyle = new Style[]{null};
         root.visit((style, string) -> {
+            Style effectiveStyle = carryLegacyStyle[0] != null && style.getColor() == null
+                    ? carryLegacyStyle[0].applyTo(style)
+                    : style;
+            if (style.getColor() != null) {
+                carryLegacyStyle[0] = null;
+            }
             String[] parts = string.split("\n", -1);
             for (int i = 0; i < parts.length; i++) {
                 if (i > 0) {
@@ -767,13 +853,79 @@ public class MessageFormatter {
                     current[0] = new StyledLine();
                 }
                 if (!parts[i].isEmpty()) {
-                    current[0].runs.add(new StyledRun(parts[i], style));
+                    if (parts[i].indexOf('§') >= 0 || carryLegacyStyle[0] != null) {
+                        carryLegacyStyle[0] = appendLegacyFormattedRuns(current[0].runs, parts[i], effectiveStyle, style);
+                    } else {
+                        current[0].runs.add(new StyledRun(parts[i], effectiveStyle));
+                    }
                 }
             }
             return Optional.empty();
         }, Optional.empty(), Style.EMPTY);
         lines.add(current[0]);
         return lines;
+    }
+
+    private static Style appendLegacyFormattedRuns(List<StyledRun> runs, String text, Style activeStyle, Style resetStyle) {
+        if (text.indexOf('§') < 0) {
+            runs.add(new StyledRun(text, activeStyle));
+            return activeStyle;
+        }
+        Style current = activeStyle;
+        StringBuilder buf = new StringBuilder();
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '§' && i + 1 < text.length()) {
+                char next = Character.toLowerCase(text.charAt(i + 1));
+                if (next == 'x' && i + 13 < text.length()) {
+                    StringBuilder hex = new StringBuilder(6);
+                    boolean validHex = true;
+                    for (int h = 0; h < 6; h++) {
+                        if (text.charAt(i + 2 + h * 2) != '§') {
+                            validHex = false;
+                            break;
+                        }
+                        char hc = text.charAt(i + 3 + h * 2);
+                        if (Character.digit(hc, 16) < 0) {
+                            validHex = false;
+                            break;
+                        }
+                        hex.append(hc);
+                    }
+                    if (validHex) {
+                        if (!buf.isEmpty()) {
+                            runs.add(new StyledRun(buf.toString(), current));
+                            buf.setLength(0);
+                        }
+                        int rgb = Integer.parseInt(hex.toString(), 16);
+                        current = current.withColor(rgb).withBold(false).withItalic(false).withUnderlined(false).withStrikethrough(false).withObfuscated(false);
+                        i += 13;
+                        continue;
+                    }
+                }
+                ChatFormatting fmt = ChatFormatting.getByCode(next);
+                if (fmt != null) {
+                    if (!buf.isEmpty()) {
+                        runs.add(new StyledRun(buf.toString(), current));
+                        buf.setLength(0);
+                    }
+                    if (fmt == ChatFormatting.RESET) {
+                        current = resetStyle;
+                    } else if (fmt.ordinal() <= ChatFormatting.WHITE.ordinal()) {
+                        current = current.withColor(fmt).withBold(false).withItalic(false).withUnderlined(false).withStrikethrough(false).withObfuscated(false);
+                    } else {
+                        current = current.applyLegacyFormat(fmt);
+                    }
+                    i++;
+                    continue;
+                }
+            }
+            buf.append(c);
+        }
+        if (!buf.isEmpty()) {
+            runs.add(new StyledRun(buf.toString(), current));
+        }
+        return current;
     }
 
     private record StyledRun(String text, Style style) {
