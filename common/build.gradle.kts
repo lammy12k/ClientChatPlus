@@ -8,7 +8,4 @@ dependencies {
     // Minecraft Dependencies
     compileOnly("net.fabricmc:fabric-loader:${providers.gradleProperty("fabric_loader_version").get()}")
     compileOnly("dev.isxander:yet-another-config-lib:${providers.gradleProperty("yacl_version").get()}-fabric")
-
-    // Standard Dependencies
-    compileOnly("org.lwjgl:lwjgl-tinyfd:${providers.gradleProperty("tinyfd_version").get()}")
 }

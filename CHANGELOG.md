@@ -2,6 +2,13 @@
 
 All notable changes to **ClientChatPlus** will be documented in this file.
 
+## [0.1.6-SNAPSHOT] - 2026-12-20
+
+### Fixed
+* **Network Protocol Error on Legacy Formatting Codes (`§`):** Parsed standard `§0`-`§r` legacy codes and BungeeCord/DiscordSRV `§x` hex colors into styled runs before Markdown and MiniMessage processing, and added safe fallback handling so server packets containing legacy codes alongside angle brackets (such as `§e<image>`) render in their proper color without disconnecting the client.
+* **False JSON Codeblock Detection on URLs & `[Discord] <user>` Prefixes:** Broadened sender prefix matching for `[Discord] <user>` formats and excluded messages containing URLs from un-fenced codeblock auto-promotion so attachments sent alongside text render cleanly without mangling text into a JSON block.
+* **Bundled `lwjgl-tinyfd` Natives on Minecraft 26.3 & 26.4:** Packaged `lwjgl-tinyfd` and its cross-platform native libraries into the 26.3 and 26.4 builds so native OS file dialogs for file uploads (`📎`) and bookmark imports (`📥`) work on versions that no longer bundle `tinyfd`, while keeping 1.20.1-1.21.11 conflict-free.
+
 ## [0.1.5-SNAPSHOT] - 2026-12-19
 
 ### Fixed

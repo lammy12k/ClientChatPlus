@@ -9,7 +9,7 @@ allprojects {
     apply(plugin = "idea")
 
     group = "com.kyfstore.ClientChatPlus"
-    version = "0.1.5-SNAPSHOT"
+    version = "0.1.6-SNAPSHOT"
 
     repositories {
         mavenCentral()
@@ -35,6 +35,7 @@ allprojects {
     }
 
     dependencies {
+        val tinyfdVersion = providers.gradleProperty("tinyfd_version").get()
         add("shadowImplementation", "org.commonmark:commonmark:${providers.gradleProperty("commonmark_version").get()}")
         add(
             "shadowImplementation",
@@ -47,6 +48,21 @@ allprojects {
         )
         add("shadowImplementation", "uk.co.caprica:vlcj:${providers.gradleProperty("vlcj_version").get()}") {
             exclude(group = "net.java.dev.jna")
+        }
+        add("shadowImplementation", "org.lwjgl:lwjgl-tinyfd:$tinyfdVersion") {
+            exclude(group = "org.lwjgl", module = "lwjgl")
+        }
+        add("shadowImplementation", "org.lwjgl:lwjgl-tinyfd:$tinyfdVersion:natives-windows") {
+            exclude(group = "org.lwjgl", module = "lwjgl")
+        }
+        add("shadowImplementation", "org.lwjgl:lwjgl-tinyfd:$tinyfdVersion:natives-linux") {
+            exclude(group = "org.lwjgl", module = "lwjgl")
+        }
+        add("shadowImplementation", "org.lwjgl:lwjgl-tinyfd:$tinyfdVersion:natives-macos") {
+            exclude(group = "org.lwjgl", module = "lwjgl")
+        }
+        add("shadowImplementation", "org.lwjgl:lwjgl-tinyfd:$tinyfdVersion:natives-macos-arm64") {
+            exclude(group = "org.lwjgl", module = "lwjgl")
         }
         compileOnly("net.java.dev.jna:jna:${providers.gradleProperty("jna_version").get()}")
         compileOnly("net.java.dev.jna:jna-platform:${providers.gradleProperty("jna_version").get()}")

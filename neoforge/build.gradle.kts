@@ -22,13 +22,6 @@ configurations {
 dependencies {
     implementation("dev.isxander:yet-another-config-lib:${providers.gradleProperty("yacl_version").get()}-neoforge")
 
-    // For runClient to launch
-    val tinyfdVersion = providers.gradleProperty("tinyfd_version").get()
-
-    compileOnly("org.lwjgl:lwjgl-tinyfd:$tinyfdVersion")
-    runtimeOnly("org.lwjgl:lwjgl-tinyfd:$tinyfdVersion")
-    runtimeOnly("org.lwjgl:lwjgl-tinyfd:$tinyfdVersion:natives-windows")
-
     runtimeOnly("net.java.dev.jna:jna:${providers.gradleProperty("jna_version").get()}")
     runtimeOnly("net.java.dev.jna:jna-platform:${providers.gradleProperty("jna_version").get()}")
 
