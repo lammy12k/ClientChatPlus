@@ -54,6 +54,8 @@ public class MediaUploadAndGifService {
             Pattern.CASE_INSENSITIVE
     );
 
+    private static boolean tinyfdExtracted = false;
+
     public enum GifProvider {
         TENOR,
         KLIPY
@@ -71,6 +73,7 @@ public class MediaUploadAndGifService {
                 filters.put(MemoryUtil.memUTF8("*.*"));
                 filters.flip();
 
+                ensureTinyfdLoaded();
                 String selected = TinyFileDialogs.tinyfd_openFileDialog(
                         "Select File to Upload",
                         System.getProperty("user.home") + java.io.File.separator,
@@ -113,6 +116,48 @@ public class MediaUploadAndGifService {
                 MemoryUtil.memFree(filters);
             }
         });
+    }
+
+    public static synchronized void ensureTinyfdLoaded() {
+        if (tinyfdExtracted) return;
+        tinyfdExtracted = true;
+        try {
+            String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+            String arch = System.getProperty("os.arch", "").toLowerCase(Locale.ROOT);
+            boolean isArm = arch.contains("aarch64") || arch.contains("arm64");
+            String archDir = isArm ? "arm64" : "x64";
+
+            String resourcePath;
+            String fileName;
+            if (os.contains("win")) {
+                fileName = "lwjgl_tinyfd.dll";
+                resourcePath = "/windows/" + archDir + "/org/lwjgl/tinyfd/" + fileName;
+            } else if (os.contains("mac") || os.contains("darwin")) {
+                fileName = "liblwjgl_tinyfd.dylib";
+                resourcePath = "/macos/" + archDir + "/org/lwjgl/tinyfd/" + fileName;
+            } else {
+                fileName = "liblwjgl_tinyfd.so";
+                resourcePath = "/linux/" + archDir + "/org/lwjgl/tinyfd/" + fileName;
+            }
+
+            try (java.io.InputStream in = MediaUploadAndGifService.class.getResourceAsStream(resourcePath)) {
+                if (in == null) return;
+                Path outDir = Path.of(System.getProperty("java.io.tmpdir"), "clientchatplus-natives");
+                Files.createDirectories(outDir);
+                Path outFile = outDir.resolve(fileName);
+                if (!Files.exists(outFile)) {
+                    Files.copy(in, outFile);
+                }
+                String dirStr = outDir.toAbsolutePath().toString();
+                String existing = org.lwjgl.system.Configuration.LIBRARY_PATH.get();
+                if (existing == null || existing.isEmpty()) {
+                    org.lwjgl.system.Configuration.LIBRARY_PATH.set(dirStr);
+                } else if (!existing.contains(dirStr)) {
+                    org.lwjgl.system.Configuration.LIBRARY_PATH.set(existing + java.io.File.pathSeparator + dirStr);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     private static String uploadToCatboxOrLitterbox(Path file) throws Exception {

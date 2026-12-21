@@ -25,6 +25,19 @@ dependencies {
     runtimeOnly("net.java.dev.jna:jna:${providers.gradleProperty("jna_version").get()}")
     runtimeOnly("net.java.dev.jna:jna-platform:${providers.gradleProperty("jna_version").get()}")
 
+    val tinyfdVersion = providers.gradleProperty("tinyfd_version").get()
+
+    implementation("org.lwjgl:lwjgl-tinyfd:$tinyfdVersion") {
+        exclude(group = "org.lwjgl", module = "lwjgl")
+    }
+    jarJar("org.lwjgl:lwjgl-tinyfd:$tinyfdVersion") {
+        exclude(group = "org.lwjgl", module = "lwjgl")
+    }
+    runtimeOnly("org.lwjgl:lwjgl-tinyfd:$tinyfdVersion:natives-windows")
+    runtimeOnly("org.lwjgl:lwjgl-tinyfd:$tinyfdVersion:natives-linux")
+    runtimeOnly("org.lwjgl:lwjgl-tinyfd:$tinyfdVersion:natives-macos")
+    runtimeOnly("org.lwjgl:lwjgl-tinyfd:$tinyfdVersion:natives-macos-arm64")
+
     compileOnly(project(":common"))
 }
 
