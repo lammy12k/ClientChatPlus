@@ -359,6 +359,26 @@ public class CustomChatRenderer {
                 } else if (!img.failed) {
                     graphics.drawString(font, "§7[Loading image...]", 0, lineY, textColor, true);
                     lineY += font.lineHeight + 4;
+                } else {
+                    String failLabel = "§9§n[Image unavailable: " + MediaCacheManager.extractFileName(imgUrl) + "]";
+                    graphics.text(font, failLabel, 0, lineY, textColor, true);
+                    if (focused && !isLightboxOpen()) {
+                        int fx1 = leftX;
+                        int fy1 = Mth.floor(drawY + lineY * scale);
+                        int fx2 = leftX + Mth.ceil(font.width(failLabel) * scale);
+                        int fy2 = fy1 + Mth.ceil(font.lineHeight * scale);
+                        if (mouseX >= fx1 && mouseX <= fx2 && mouseY >= fy1 && mouseY <= fy2) {
+                            graphics.requestCursor(CursorTypes.POINTING_HAND);
+                        }
+                        final String openUrl = imgUrl;
+                        activeClickZones.add(new ClickZone(fx1, fy1, fx2, fy2, () -> {
+                            try {
+                                ScreenClickInvoker.invoke(mc.gui.screen(), new ClickEvent.OpenUrl(URI.create(openUrl)));
+                            } catch (Exception ignored) {
+                            }
+                        }));
+                    }
+                    lineY += font.lineHeight + 4;
                 }
             }
 
