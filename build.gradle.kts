@@ -9,7 +9,7 @@ allprojects {
     apply(plugin = "idea")
 
     group = "com.kyfstore.ClientChatPlus"
-    version = "0.1.5-SNAPSHOT"
+    version = "0.1.6-SNAPSHOT"
 
     repositories {
         mavenCentral()
