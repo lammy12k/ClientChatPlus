@@ -559,7 +559,7 @@ public class MessageFormatter {
             return convertAdventureToMinecraft(advComp, baseStyle);
         } catch (Throwable ignored) {
             MutableComponent fallback = Component.empty();
-            for (StyledRun run : lines.getFirst().runs) {
+            for (StyledRun run : lines.get(0).runs) {
                 String chunk = run.text;
                 for (int i = 0; i < savedTags.size(); i++) {
                     chunk = chunk.replace("\uE010" + i + "\uE011", savedTags.get(i));
