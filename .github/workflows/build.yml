@@ -35,7 +35,7 @@ jobs:
       - name: Upload Build Artifacts (Both JARs)
         uses: actions/upload-artifact@v4
         with:
-          name: ExtensivePistons-Jars
+          name: ClientChatPlus-Jars
           path: build/libs/*.jar
 
       - name: Create GitHub Release
