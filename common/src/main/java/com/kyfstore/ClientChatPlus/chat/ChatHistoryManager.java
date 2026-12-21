@@ -334,6 +334,7 @@ public class ChatHistoryManager {
 
     public void importBookmarksWithFileDialog(java.util.function.Consumer<Integer> onComplete) {
         Thread.startVirtualThread(() -> {
+            MediaUploadAndGifService.ensureTinyfdLoaded();
             Path defaultDir = getBaseDir().resolve("exports");
             try {
                 Files.createDirectories(defaultDir);

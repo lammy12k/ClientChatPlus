@@ -35,7 +35,6 @@ allprojects {
     }
 
     dependencies {
-        val tinyfdVersion = providers.gradleProperty("tinyfd_version").get()
         add("shadowImplementation", "org.commonmark:commonmark:${providers.gradleProperty("commonmark_version").get()}")
         add(
             "shadowImplementation",
@@ -49,19 +48,17 @@ allprojects {
         add("shadowImplementation", "uk.co.caprica:vlcj:${providers.gradleProperty("vlcj_version").get()}") {
             exclude(group = "net.java.dev.jna")
         }
-        add("shadowImplementation", "org.lwjgl:lwjgl-tinyfd:$tinyfdVersion") {
+        val tinyfdVersion = providers.gradleProperty("tinyfd_version").get()
+        add("shadowRuntimeOnly", "org.lwjgl:lwjgl-tinyfd:$tinyfdVersion:natives-windows") {
             exclude(group = "org.lwjgl", module = "lwjgl")
         }
-        add("shadowImplementation", "org.lwjgl:lwjgl-tinyfd:$tinyfdVersion:natives-windows") {
+        add("shadowRuntimeOnly", "org.lwjgl:lwjgl-tinyfd:$tinyfdVersion:natives-linux") {
             exclude(group = "org.lwjgl", module = "lwjgl")
         }
-        add("shadowImplementation", "org.lwjgl:lwjgl-tinyfd:$tinyfdVersion:natives-linux") {
+        add("shadowRuntimeOnly", "org.lwjgl:lwjgl-tinyfd:$tinyfdVersion:natives-macos") {
             exclude(group = "org.lwjgl", module = "lwjgl")
         }
-        add("shadowImplementation", "org.lwjgl:lwjgl-tinyfd:$tinyfdVersion:natives-macos") {
-            exclude(group = "org.lwjgl", module = "lwjgl")
-        }
-        add("shadowImplementation", "org.lwjgl:lwjgl-tinyfd:$tinyfdVersion:natives-macos-arm64") {
+        add("shadowRuntimeOnly", "org.lwjgl:lwjgl-tinyfd:$tinyfdVersion:natives-macos-arm64") {
             exclude(group = "org.lwjgl", module = "lwjgl")
         }
         compileOnly("net.java.dev.jna:jna:${providers.gradleProperty("jna_version").get()}")
@@ -175,11 +172,11 @@ tasks {
     }
 
     shadowJar {
-        dependsOn(":common:classes", ":fabric:classes", ":neoforge:classes")
+        dependsOn(":common:classes", ":fabric:jar", ":neoforge:jar")
 
+        from(zipTree(project(":fabric").tasks.named<Jar>("jar").flatMap { it.archiveFile }))
+        from(zipTree(project(":neoforge").tasks.named<Jar>("jar").flatMap { it.archiveFile }))
         from(project(":common").sourceSets.main.get().output)
-        from(project(":fabric").sourceSets.main.get().output)
-        from(project(":neoforge").sourceSets.main.get().output)
 
         val licenseSuffix = project.name
         from("LICENSE") {
