@@ -185,7 +185,7 @@ public class MessageFormatter {
                 }
             }
             return Optional.empty();
-        }, Optional.empty(), Style.EMPTY);
+        }, Style.EMPTY);
     }
 
     static String detectLanguage(String code) {

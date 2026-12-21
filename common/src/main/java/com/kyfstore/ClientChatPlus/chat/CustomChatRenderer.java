@@ -367,7 +367,7 @@ public class CustomChatRenderer {
                     lineY += font.lineHeight + 4;
                 } else {
                     String failLabel = "§9§n[Image unavailable: " + MediaCacheManager.extractFileName(imgUrl) + "]";
-                    graphics.text(font, failLabel, 0, lineY, textColor, true);
+                    graphics.drawString(font, failLabel, 0, lineY, textColor, true);
                     if (focused && !isLightboxOpen()) {
                         int fx1 = leftX;
                         int fy1 = Mth.floor(drawY + lineY * scale);
@@ -379,7 +379,7 @@ public class CustomChatRenderer {
                         final String openUrl = imgUrl;
                         activeClickZones.add(new ClickZone(fx1, fy1, fx2, fy2, () -> {
                             try {
-                                ScreenClickInvoker.invoke(mc.gui.screen(), new ClickEvent.OpenUrl(URI.create(openUrl)));
+                                ScreenClickInvoker.invoke(mc.screen, new ClickEvent.OpenUrl(URI.create(openUrl)));
                             } catch (Exception ignored) {
                             }
                         }));
