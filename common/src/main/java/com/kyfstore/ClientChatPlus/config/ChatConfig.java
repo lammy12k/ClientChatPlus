@@ -53,7 +53,6 @@ public class ChatConfig {
     }
 
     private static Path getConfigPath() {
-        ;
         return Services.platform().getGameDir().resolve("config").resolve("clientchatplus.json");
     }
 
