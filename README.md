@@ -1,6 +1,6 @@
 # ClientChatPlus
 
-**ClientChatPlus** is a lightweight, client-side chat overhaul for **Minecraft 26.3, Minecraft 1.21.11, Minecraft 1.21.1, and Minecraft 1.20.1**, providing Discord-style formatting, rich media embeds, smooth animations, and chat history tools across **Fabric**, **NeoForge**, and **Forge (1.20.1 only)**.
+**ClientChatPlus** is a lightweight, client-side chat overhaul for Minecraft, providing Discord-style formatting, rich media embeds, smooth animations, and chat history tools across **Fabric**, **NeoForge**, and **Forge**.
 
 ---
 
@@ -34,14 +34,11 @@
 
 ## Requirements & Optional Integrations
 
-### Minecraft Compatibility
+### Supported Mod Loaders
 
-| Minecraft Version | Java Version | Supported Loaders | Required? |
-| :--- | :--- | :--- | :--- |
-| **Minecraft 26.3** | Java 25 | Fabric / NeoForge | **Required** |
-| **Minecraft 1.21.11** | Java 21 | Fabric / NeoForge | **Required** |
-| **Minecraft 1.21.1** | Java 21 | Fabric / NeoForge | **Required** |
-| **Minecraft 1.20.1** | Java 17 | Fabric / Forge | **Required** |
+- **Fabric**
+- **NeoForge**
+- **Forge** (1.20.1 only)
 
 ### Dependencies & Optional Integrations
 
@@ -53,29 +50,22 @@
 | **VLC Media Player** | System App | Optional | Enables native `libVLC` video playback |
 | **WaterMedia** | Fabric / NeoForge | Optional | Secondary fallback for video playback |
 
-**Note:** Make sure you use the Java version required by your Minecraft version. Optional integrations may have additional version or loader compatibility requirements.
+**Note:** Make sure you use dependencies compatible with your Minecraft version and mod loader. Optional integrations may have additional compatibility requirements.
 
 ---
 
 ## Installation & Configuration
 
-1. Install the appropriate mod loader for your Minecraft version:
-   - **Minecraft 26.3:** Fabric or NeoForge
-   - **Minecraft 1.21.11:** Fabric or NeoForge
-   - **Minecraft 1.21.1:** Fabric or NeoForge
-   - **Minecraft 1.20.1:** Fabric or Forge
+1. Install the appropriate mod loader for your Minecraft installation:
+   - **Fabric**
+   - **NeoForge**
+   - **Forge** (1.20.1 only)
 
-2. Ensure you have the correct Java version installed:
-   - **Minecraft 26.3:** Java 25
-   - **Minecraft 1.21.11:** Java 21
-   - **Minecraft 1.21.1:** Java 21
-   - **Minecraft 1.20.1:** Java 17
+2. Place the required dependencies and `ClientChatPlus-<version>.jar` into your `mods/` folder.
 
-3. Place the required dependencies and `ClientChatPlus-<version>.jar` into your `mods/` folder.
+3. *(Optional)* Install **VLC Media Player** or **WaterMedia** for video playback.
 
-4. *(Optional)* Install **VLC Media Player** or **WaterMedia** for video playback.
-
-5. Open configuration via **Mod Menu** (Fabric) or the **Mods** screen (NeoForge/Forge) to customize layout, formatting, media options, and upload hosts.
+4. Open configuration via **Mod Menu** (Fabric) or the **Mods** screen (NeoForge/Forge) to customize layout, formatting, media options, and upload hosts.
 
 ---
 

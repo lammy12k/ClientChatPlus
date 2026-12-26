@@ -48,6 +48,19 @@ allprojects {
         add("shadowImplementation", "uk.co.caprica:vlcj:${providers.gradleProperty("vlcj_version").get()}") {
             exclude(group = "net.java.dev.jna")
         }
+        val tinyfdVersion = providers.gradleProperty("tinyfd_version").get()
+        add("shadowRuntimeOnly", "org.lwjgl:lwjgl-tinyfd:$tinyfdVersion:natives-windows") {
+            exclude(group = "org.lwjgl", module = "lwjgl")
+        }
+        add("shadowRuntimeOnly", "org.lwjgl:lwjgl-tinyfd:$tinyfdVersion:natives-linux") {
+            exclude(group = "org.lwjgl", module = "lwjgl")
+        }
+        add("shadowRuntimeOnly", "org.lwjgl:lwjgl-tinyfd:$tinyfdVersion:natives-macos") {
+            exclude(group = "org.lwjgl", module = "lwjgl")
+        }
+        add("shadowRuntimeOnly", "org.lwjgl:lwjgl-tinyfd:$tinyfdVersion:natives-macos-arm64") {
+            exclude(group = "org.lwjgl", module = "lwjgl")
+        }
         compileOnly("net.java.dev.jna:jna:${providers.gradleProperty("jna_version").get()}")
         compileOnly("net.java.dev.jna:jna-platform:${providers.gradleProperty("jna_version").get()}")
     }
@@ -55,13 +68,13 @@ allprojects {
     java {
         withSourcesJar()
 
-        toolchain.languageVersion.set(JavaLanguageVersion.of(21))
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
+        toolchain.languageVersion.set(JavaLanguageVersion.of(25))
+        sourceCompatibility = JavaVersion.VERSION_25
+        targetCompatibility = JavaVersion.VERSION_25
     }
 
     tasks.withType<JavaCompile>().configureEach {
-        options.release = 21
+        options.release = 25
         options.encoding = "UTF-8"
     }
 
@@ -117,7 +130,7 @@ subprojects {
         metadataProperties["mod_name"] = "ClientChatPlus"
         metadataProperties["mod_group_id"] = "com.kyfstore.ClientChatPlus"
         metadataProperties["mod_description"] =
-            "A modern, Discord-inspired chat overhaul for Minecraft 1.21.1. Features smooth slide animations, Markdown & MiniMessage, syntax-highlighted codeblocks, inline images, animated GIFs, website hover cards, file previews, VLC/WaterMedia video playback, live search, and bookmarks."
+            "A modern, Discord-inspired chat overhaul for Minecraft ${providers.gradleProperty("minecraft_version").get()}. Features smooth slide animations, Markdown & MiniMessage, syntax-highlighted codeblocks, inline images, animated GIFs, website hover cards, file previews, VLC/WaterMedia video playback, live search, and bookmarks."
 
         inputs.properties(metadataProperties)
 
@@ -159,10 +172,11 @@ tasks {
     }
 
     shadowJar {
-        dependsOn(":common:classes", ":neoforge:classes")
+        dependsOn(":common:classes", ":fabric:jar", ":neoforge:jar")
 
+        from(zipTree(project(":fabric").tasks.named<Jar>("jar").flatMap { it.archiveFile }))
+        from(zipTree(project(":neoforge").tasks.named<Jar>("jar").flatMap { it.archiveFile }))
         from(project(":common").sourceSets.main.get().output)
-        from(project(":neoforge").sourceSets.main.get().output)
 
         val licenseSuffix = project.name
         from("LICENSE") {
@@ -170,8 +184,7 @@ tasks {
         }
 
         configurations = listOf(shadowBundle)
-        archiveBaseName.set("ClientChatPlus-neoforge")
-        archiveClassifier.set(providers.gradleProperty("minecraft_version").get())
+        archiveClassifier.set("")
         duplicatesStrategy = DuplicatesStrategy.EXCLUDE
         isZip64 = true
 
@@ -185,6 +198,6 @@ tasks {
     }
 
     build {
-        dependsOn("shadowJar", ":fabric:remapJar")
+        dependsOn("shadowJar")
     }
 }
