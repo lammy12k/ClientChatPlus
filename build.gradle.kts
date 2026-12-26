@@ -48,6 +48,19 @@ allprojects {
         add("shadowImplementation", "uk.co.caprica:vlcj:${providers.gradleProperty("vlcj_version").get()}") {
             exclude(group = "net.java.dev.jna")
         }
+        val tinyfdVersion = providers.gradleProperty("tinyfd_version").get()
+        add("shadowRuntimeOnly", "org.lwjgl:lwjgl-tinyfd:$tinyfdVersion:natives-windows") {
+            exclude(group = "org.lwjgl", module = "lwjgl")
+        }
+        add("shadowRuntimeOnly", "org.lwjgl:lwjgl-tinyfd:$tinyfdVersion:natives-linux") {
+            exclude(group = "org.lwjgl", module = "lwjgl")
+        }
+        add("shadowRuntimeOnly", "org.lwjgl:lwjgl-tinyfd:$tinyfdVersion:natives-macos") {
+            exclude(group = "org.lwjgl", module = "lwjgl")
+        }
+        add("shadowRuntimeOnly", "org.lwjgl:lwjgl-tinyfd:$tinyfdVersion:natives-macos-arm64") {
+            exclude(group = "org.lwjgl", module = "lwjgl")
+        }
         compileOnly("net.java.dev.jna:jna:${providers.gradleProperty("jna_version").get()}")
         compileOnly("net.java.dev.jna:jna-platform:${providers.gradleProperty("jna_version").get()}")
     }
@@ -55,13 +68,13 @@ allprojects {
     java {
         withSourcesJar()
 
-        toolchain.languageVersion.set(JavaLanguageVersion.of(17))
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        toolchain.languageVersion.set(JavaLanguageVersion.of(25))
+        sourceCompatibility = JavaVersion.VERSION_25
+        targetCompatibility = JavaVersion.VERSION_25
     }
 
     tasks.withType<JavaCompile>().configureEach {
-        options.release = 17
+        options.release = 25
         options.encoding = "UTF-8"
     }
 
@@ -117,11 +130,11 @@ subprojects {
         metadataProperties["mod_name"] = "ClientChatPlus"
         metadataProperties["mod_group_id"] = "com.kyfstore.ClientChatPlus"
         metadataProperties["mod_description"] =
-            "A modern, Discord-inspired chat overhaul for Minecraft 1.20.1. Features smooth slide animations, Markdown & MiniMessage, syntax-highlighted codeblocks, inline images, animated GIFs, website hover cards, file previews, VLC/WaterMedia video playback, live search, and bookmarks."
+            "A modern, Discord-inspired chat overhaul for Minecraft ${providers.gradleProperty("minecraft_version").get()}. Features smooth slide animations, Markdown & MiniMessage, syntax-highlighted codeblocks, inline images, animated GIFs, website hover cards, file previews, VLC/WaterMedia video playback, live search, and bookmarks."
 
         inputs.properties(metadataProperties)
 
-        filesMatching(listOf("fabric.mod.json", "META-INF/mods.toml")) {
+        filesMatching(listOf("fabric.mod.json", "META-INF/neoforge.mods.toml")) {
             filter { line ->
                 var result = line
 
@@ -149,21 +162,21 @@ tasks {
     }
 
     named<Jar>("sourcesJar") {
-        dependsOn(":common:sourcesJar", ":fabric:sourcesJar", ":forge:sourcesJar")
+        dependsOn(":common:sourcesJar", ":fabric:sourcesJar", ":neoforge:sourcesJar")
 
         from(project(":common").sourceSets.main.get().allSource)
         from(project(":fabric").sourceSets.main.get().allSource)
-        from(project(":forge").sourceSets.main.get().allSource)
+        from(project(":neoforge").sourceSets.main.get().allSource)
 
         duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     }
 
     shadowJar {
-        dependsOn(":common:classes", ":fabric:classes", ":forge:classes")
+        dependsOn(":common:classes", ":fabric:jar", ":neoforge:jar")
 
+        from(zipTree(project(":fabric").tasks.named<Jar>("jar").flatMap { it.archiveFile }))
+        from(zipTree(project(":neoforge").tasks.named<Jar>("jar").flatMap { it.archiveFile }))
         from(project(":common").sourceSets.main.get().output)
-        from(project(":fabric").sourceSets.main.get().output)
-        from(project(":forge").sourceSets.main.get().output)
 
         val licenseSuffix = project.name
         from("LICENSE") {
@@ -185,6 +198,6 @@ tasks {
     }
 
     build {
-        dependsOn(":fabric:remapJar", ":forge:shadowJar")
+        dependsOn("shadowJar")
     }
 }
